@@ -2,6 +2,9 @@
 
 Every TerminallyLLM release, newest first. Only the newest installers are kept on the [Releases](../../releases/latest) page; these notes stay.
 
+## 0.24.2 — 2026-11-28
+- **Project actions open beside the right project manager.** A project's weekly update, PR triage and nudge open in that project's tab, next to its PM. The sweep, the standup draft and the weekly update for all projects go to the project you're in, or your one open or active project, and otherwise to a plain tab. They never open inside a squad's tab.
+
 ## 0.24.1 — 2026-11-28
 - **Spell check can be turned off** (Settings › Appearance › Spell check). It stays on by default; off, misspelled words aren't underlined and, on Windows and Linux, no spelling dictionaries are downloaded (they come from Google).
 
