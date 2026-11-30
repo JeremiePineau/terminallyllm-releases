@@ -2,6 +2,12 @@
 
 Every TerminallyLLM release, newest first. Only the newest installers are kept on the [Releases](../../releases/latest) page; these notes stay.
 
+## 0.24.7 — 2026-11-30
+More security follow-ups for project and squad sessions:
+- **Sessions can't change their own rules.** They can no longer edit Claude's settings, MCP server configs, agents, skills or commands, a repository's git hooks and config, or your shell startup files, `~/.ssh` and `~/.gitconfig`. Do those yourself in a normal session.
+- **Web addresses in MCP tools follow the same rule as web reads:** an MCP fetch or browser tool reaching a host you haven't allowed waits for your card, and MCP tools that run code always do.
+- **"Always allow" no longer learns installing or running a package by name** (`npm install`, `pip install`, `npx …`); test and build commands still can be allowed.
+
 ## 0.24.6 — 2026-11-30
 - **Projects changed through the store wait for your review.** If a store pull changes a project's folders (where its manager works) or its model, this computer's copy stays in use and the project manager starts only after you choose **Use the store's** or **Keep this computer's**.
 - **Web reads, tightened:** github.com pages now ask once per project (a repository's owner can see which pages were viewed), and reads whose addresses come from a file or a full address given to `gh api` wait for your card too.
