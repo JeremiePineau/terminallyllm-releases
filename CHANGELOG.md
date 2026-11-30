@@ -2,7 +2,11 @@
 
 Every TerminallyLLM release, newest first. Only the newest installers are kept on the [Releases](../../releases/latest) page; these notes stay.
 
-## 0.24.4 — 2026-11-30
+## 0.24.5 — 2026-11-30
+Includes 0.24.4 (below), which wasn't published on its own.
+- **Web reads go only where you allow.** In project and squad sessions, a web read (curl, wget, httpie or Claude's own web fetch) to a host other than this computer, GitHub, or the npm and PyPI registries waits for your card: an address can carry data out. The card shows the full address and offers **Always allow** for that host in that project or squad; Settings › Projects lists them, each removable.
+
+## 0.24.4 — 2026-11-30 (shipped in 0.24.5)
 - **Teams changed through the store wait for your review.** A team that a store pull, a restore or an outside edit brought or changed shows what it would run with before its next run: its folder, each seat's permission mode (auto marked), model and full brief, and what changed. **Trust and run** starts it; saving it in the editor works too. A copy already running keeps what it had until then.
 - **Updates are signed on the maintainer's computer.** The key that signs update feeds is no longer kept on GitHub at all, so nothing on GitHub alone can produce an update the app accepts.
 
