@@ -2,6 +2,10 @@
 
 Every TerminallyLLM release, newest first. Only the newest installers are kept on the [Releases](../../releases/latest) page; these notes stay.
 
+## 0.24.4 — 2026-11-30
+- **Teams changed through the store wait for your review.** A team that a store pull, a restore or an outside edit brought or changed shows what it would run with before its next run: its folder, each seat's permission mode (auto marked), model and full brief, and what changed. **Trust and run** starts it; saving it in the editor works too. A copy already running keeps what it had until then.
+- **Updates are signed on the maintainer's computer.** The key that signs update feeds is no longer kept on GitHub at all, so nothing on GitHub alone can produce an update the app accepts.
+
 ## 0.24.3 — 2026-11-30
 Security follow-ups from our own re-review of the SEC-4918 fixes.
 - **More commands wait for your card** in project and squad sessions: a program run by its path (`./tool`), a setting in front of a command (`LD_PRELOAD=…`, `GIT_PAGER=…`), read commands used with options that run a program or write a file, and network redirects. Everyday reads still pass.

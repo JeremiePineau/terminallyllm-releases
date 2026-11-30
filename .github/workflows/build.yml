@@ -384,8 +384,6 @@ jobs:
     needs: [plan, build, sign-mac]
     # Every platform built and passed (the Mac one in its signing job), and this is a publishing run.
     if: needs.plan.outputs.publish == 'true' && needs.build.result == 'success' && needs.sign-mac.result == 'success'
-    # The feed-signing key is a secret of the protected environment (SEC-4918 H2).
-    environment: release
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -396,22 +394,11 @@ jobs:
           pattern: release-*
           path: out
           merge-multiple: true
-      # Each update feed is signed with the release key (Ed25519). The app checks the signature against the public
-      # key built into it before it downloads an update (SEC-4918 H2): write access to this repository alone can't
-      # ship one. No key, no release.
-      - name: Sign the update feeds
-        shell: bash
-        env:
-          FEED_SIGNING_KEY: ${{ secrets.FEED_SIGNING_KEY }}
-        run: |
-          set -euo pipefail
-          [ -n "$FEED_SIGNING_KEY" ] || { echo "::error::FEED_SIGNING_KEY is missing from the release environment: refusing to publish unsigned feeds"; exit 1; }
-          cd out
-          for feed in latest.yml latest-mac.yml latest-linux.yml; do
-            node -e 'const c=require("crypto"),f=require("fs");const k=c.createPrivateKey(process.env.FEED_SIGNING_KEY);f.writeFileSync(process.argv[1]+".sig",c.sign(null,f.readFileSync(process.argv[1]),k).toString("base64")+"\n")' "$feed"
-            echo "signed $feed"
-          done
-      - name: Publish this version, keep only it
+      # The update feeds are NOT signed here (SEC-4918 G-7): the release key never sits in GitHub. This job uploads
+      # everything as a draft; the maintainer's scripts/sign-release.mjs checks the draft's provenance, signs the
+      # feeds on their computer, uploads the signatures, publishes and removes older releases. Until then the app
+      # keeps seeing the previous release.
+      - name: Upload this version as a draft
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -440,34 +427,14 @@ jobs:
           } > ../notes.md
           files=(*)
           if gh release view "$tag" -R "$THIS_REPO" >/dev/null 2>&1; then
-            # A rebuild of the same version: replace its files in place (each upload is atomic).
+            # A rebuild of a version still in draft: replace its files (and drop signatures of the old feeds).
+            # A published version is never rebuilt in place: its signed feeds would no longer match. Bump the version.
+            [ "$(gh release view "$tag" -R "$THIS_REPO" --json isDraft -q .isDraft)" = "true" ] || { echo "::error::$tag is already published: release a new version instead"; exit 1; }
+            for a in $(gh release view "$tag" -R "$THIS_REPO" --json assets -q '.assets[].name' | grep -E '\.sig$' || true); do gh release delete-asset "$tag" "$a" -R "$THIS_REPO" --yes; done
             gh release upload "$tag" -R "$THIS_REPO" "${files[@]}" --clobber
-            gh release edit "$tag" -R "$THIS_REPO" --notes-file ../notes.md --draft=false --latest
+            gh release edit "$tag" -R "$THIS_REPO" --notes-file ../notes.md
           else
             gh release create "$tag" -R "$THIS_REPO" --draft --target "$TARGET" --title "TerminallyLLM $ver" --notes-file ../notes.md "${files[@]}"
-            gh release edit "$tag" -R "$THIS_REPO" --draft=false --latest
           fi
-          echo "published $tag"
-          # Only the newest version stays: older releases and their tags go (the app only ever installs the newest).
-          for t in $(gh release list -R "$THIS_REPO" --limit 100 --json tagName -q '.[].tagName'); do
-            if [ "$t" != "$tag" ]; then gh release delete "$t" -R "$THIS_REPO" --cleanup-tag --yes; echo "removed release $t"; fi
-          done
-          for t in $(gh api "repos/$THIS_REPO/tags" --paginate -q '.[].name'); do
-            if [ "$t" != "$tag" ]; then gh api -X DELETE "repos/$THIS_REPO/git/refs/tags/$t"; echo "removed tag $t"; fi
-          done
-          echo "VERSION=$ver" >> "$GITHUB_ENV"
-      # Fetch every feed anonymously, as the app does (through "latest"), and resolve the file it names.
-      - name: Verify the published feeds resolve
-        shell: bash
-        run: |
-          set -uo pipefail
-          base="https://github.com/${{ github.repository }}/releases/latest/download"
-          for feed in latest.yml latest-mac.yml latest-linux.yml; do
-            curl -sfL "$base/$feed" -o "check-$feed" || { echo "::error::$feed is not anonymously readable"; exit 1; }
-            published=$(grep -E '^version:' "check-$feed" | awk '{print $2}' | tr -d "'\"")
-            [ "$published" = "$VERSION" ] || { echo "::error::$feed says $published, this release is $VERSION"; exit 1; }
-            file=$(grep -E '^path:' "check-$feed" | sed -E "s/^path: *//; s/^['\"]//; s/['\"]$//")
-            code=$(curl -s -o /dev/null -w '%{http_code}' -L "$base/$file")
-            [ "$code" = "200" ] || { echo "::error::$feed names '$file' but it returns HTTP $code"; exit 1; }
-            echo "$feed verified: $VERSION -> $file"
-          done
+          echo "drafted $tag: sign and publish it with scripts/sign-release.mjs $ver"
+          echo "### $tag is a draft: run \`node scripts/sign-release.mjs $ver\` to sign its feeds and publish it" >> "$GITHUB_STEP_SUMMARY"
