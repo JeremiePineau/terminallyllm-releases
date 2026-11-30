@@ -251,8 +251,18 @@ jobs:
         with:
           repository: ${{ env.SOURCE_REPO }}
           ref: ${{ needs.plan.outputs.sha || needs.plan.outputs.ref }}
+          fetch-depth: 0  # main's history: only commits on main are signed (next step)
           ssh-key: ${{ secrets.SOURCE_SSH_KEY }}
           persist-credentials: false
+      # A signed, notarized app is only ever made from a commit on main, dry runs included (SEC-4918 M8 follow-up):
+      # a dry run's files stay downloadable for a few days, and a Developer ID signature on unreviewed code would
+      # vouch for it. Dry-run another branch for Windows or Linux only.
+      - name: Only commits on main are signed
+        shell: bash
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor HEAD origin/main || { echo "::error::$(git rev-parse --short HEAD) isn't on main: Mac builds are signed, so they're only made from main (dry-run other branches for windows or linux)"; exit 1; }
+          echo "$(git rev-parse --short HEAD) is on main"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0, pinned to a commit
         with:
           node-version: 22

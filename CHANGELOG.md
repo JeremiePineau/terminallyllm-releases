@@ -2,6 +2,13 @@
 
 Every TerminallyLLM release, newest first. Only the newest installers are kept on the [Releases](../../releases/latest) page; these notes stay.
 
+## 0.24.3 — 2026-11-30
+Security follow-ups from our own re-review of the SEC-4918 fixes.
+- **More commands wait for your card** in project and squad sessions: a program run by its path (`./tool`), a setting in front of a command (`LD_PRELOAD=…`, `GIT_PAGER=…`), read commands used with options that run a program or write a file, and network redirects. Everyday reads still pass.
+- **Cards show hidden characters.** Invisible or direction-changing characters are spelled out (⟦U+202E⟧), and a command containing one is decided in the terminal.
+- **"Always allow" says what it trusts:** allowing `npm test` also trusts the tests and scripts it runs, which the session can write.
+- The app checks its own scripts every 30 seconds while project or squad sessions run.
+
 ## 0.24.2 — 2026-11-28
 - **Project actions open beside the right project manager.** A project's weekly update, PR triage and nudge open in that project's tab, next to its PM. The sweep, the standup draft and the weekly update for all projects go to the project you're in, or your one open or active project, and otherwise to a plain tab. They never open inside a squad's tab.
 
