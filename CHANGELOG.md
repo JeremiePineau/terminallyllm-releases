@@ -2,6 +2,10 @@
 
 Every TerminallyLLM release, newest first. Only the newest installers are kept on the [Releases](../../releases/latest) page; these notes stay.
 
+## 0.24.6 — 2026-11-30
+- **Projects changed through the store wait for your review.** If a store pull changes a project's folders (where its manager works) or its model, this computer's copy stays in use and the project manager starts only after you choose **Use the store's** or **Keep this computer's**.
+- **Web reads, tightened:** github.com pages now ask once per project (a repository's owner can see which pages were viewed), and reads whose addresses come from a file or a full address given to `gh api` wait for your card too.
+
 ## 0.24.5 — 2026-11-30
 Includes 0.24.4 (below), which wasn't published on its own.
 - **Web reads go only where you allow.** In project and squad sessions, a web read (curl, wget, httpie or Claude's own web fetch) to a host other than this computer, GitHub, or the npm and PyPI registries waits for your card: an address can carry data out. The card shows the full address and offers **Always allow** for that host in that project or squad; Settings › Projects lists them, each removable.
