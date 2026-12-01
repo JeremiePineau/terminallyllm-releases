@@ -2,6 +2,10 @@
 
 Every TerminallyLLM release, newest first. Only the newest installers are kept on the [Releases](../../releases/latest) page; these notes stay.
 
+## 0.24.10 — 2026-12-01
+- **Protected files stay protected however they're named.** In project and squad sessions, an edit to a file that controls Claude, git, your shell or the app is refused even through a symlink or in another letter case (macOS ignores case).
+- **Push cards name the destination:** the remote and its address, next to the commits it sends.
+
 ## 0.24.9 — 2026-12-01
 More security follow-ups for project and squad sessions:
 - **Their own rules stay out of reach:** sessions can't edit TerminallyLLM's settings, saved state or install folder, or the settings files the app writes for them, and MCP tools that name protected files (Claude's settings, git hooks, shell startup files) wait for your card.
