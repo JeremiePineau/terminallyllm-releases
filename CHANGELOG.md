@@ -2,6 +2,12 @@
 
 Every TerminallyLLM release, newest first. Only the newest installers are kept on the [Releases](../../releases/latest) page; these notes stay.
 
+## 0.24.9 — 2026-12-01
+More security follow-ups for project and squad sessions:
+- **Their own rules stay out of reach:** sessions can't edit TerminallyLLM's settings, saved state or install folder, or the settings files the app writes for them, and MCP tools that name protected files (Claude's settings, git hooks, shell startup files) wait for your card.
+- **Browser MCP tools that type or submit into a page** wait for your card; clicks don't.
+- **Push cards list every branch's unpushed commits,** read in the folder the command actually runs in.
+
 ## 0.24.8 — 2026-12-01
 - **Approval cards show what a command sends.** A `git push` card lists the commits it would send (with the files they change), and a card for a comment or issue posted from a file shows the file's text. **Allow** appears only once that's on the card; a push it can't describe (another branch, a refspec, `--all`) is decided in the terminal.
 
