@@ -2,6 +2,11 @@
 
 Every TerminallyLLM release, newest first. Only the newest installers are kept on the [Releases](../../releases/latest) page; these notes stay.
 
+## 0.24.11 — 2026-12-01
+- **PR triage and nudge sessions follow the same approval rules as project sessions.** They read other people's PR text, so their non-read commands, web reads to other hosts and outward tools now wait for your card; a nudge's drafts still go through.
+- **More files can't be changed by project and squad sessions:** the Windows Startup folder and PowerShell profiles, git hooks in submodules, and `.husky/`.
+- **Cards for commands that send files by reference** (`curl -d @file`, uploads, gists, release assets) are decided in the terminal; release notes files are shown like comment files. Push cards list every address a remote pushes to.
+
 ## 0.24.10 — 2026-12-01
 - **Protected files stay protected however they're named.** In project and squad sessions, an edit to a file that controls Claude, git, your shell or the app is refused even through a symlink or in another letter case (macOS ignores case).
 - **Push cards name the destination:** the remote and its address, next to the commits it sends.
