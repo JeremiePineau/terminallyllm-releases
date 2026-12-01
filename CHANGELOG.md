@@ -2,6 +2,11 @@
 
 Every TerminallyLLM release, newest first. Only the newest installers are kept on the [Releases](../../releases/latest) page; these notes stay.
 
+## 0.24.12 — 2026-12-01
+- **Every session TerminallyLLM starts on its own follows the approval rules:** the knowledge steward, Draft with Claude, and the weekly update and standup drafts now wait for your card like project sessions do.
+- **Messaging tools wait for your card on any MCP server,** mapped or not: a tool that sends, posts, publishes or comments. Drafts, reads and tools that only save stay free.
+- A tool that drafts and then sends no longer counts as a draft in a nudge. Cards for `git send-email`, `scp`, `rsync` and `sftp` are decided in the terminal.
+
 ## 0.24.11 — 2026-12-01
 - **PR triage and nudge sessions follow the same approval rules as project sessions.** They read other people's PR text, so their non-read commands, web reads to other hosts and outward tools now wait for your card; a nudge's drafts still go through.
 - **More files can't be changed by project and squad sessions:** the Windows Startup folder and PowerShell profiles, git hooks in submodules, and `.husky/`.
