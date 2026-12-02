@@ -2,6 +2,10 @@
 
 Every TerminallyLLM release, newest first. Only the newest installers are kept on the [Releases](../../releases/latest) page; these notes stay.
 
+## 0.24.13 — 2026-12-01
+- **Your home folder's configuration is off-limits to project and squad sessions:** they can't edit any dotfile or dot-folder in it (shell, editor, tool and credential configs, Claude plugins), apart from TerminallyLLM's own data folder. Many of those files run code later.
+- **MCP servers you haven't mapped in Settings:** a tool that writes or changes something (creates an issue, commits a file, edits a page) now waits for your card the first time; **Always allow** remembers it. Tools that plainly send are never remembered.
+
 ## 0.24.12 — 2026-12-01
 - **Every session TerminallyLLM starts on its own follows the approval rules:** the knowledge steward, Draft with Claude, and the weekly update and standup drafts now wait for your card like project sessions do.
 - **Messaging tools wait for your card on any MCP server,** mapped or not: a tool that sends, posts, publishes or comments. Drafts, reads and tools that only save stay free.
