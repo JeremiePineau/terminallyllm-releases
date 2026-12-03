@@ -15,7 +15,7 @@ It checks three things:
 
 Add `--format json` to see the workflow run (`runDetails.metadata.invocationId`).
 
-The signed bundles are also on the release (`TerminallyLLM-provenance-<windows|macos|linux>.sigstore.json`). To verify against the downloaded bundle instead of GitHub's attestation store, add `--bundle TerminallyLLM-provenance-macos.sigstore.json`.
+The signed bundle is also on the release (`TerminallyLLM-provenance.sigstore.json`, one for every file; releases before 0.25.0 had one per platform). To verify against the downloaded bundle instead of GitHub's attestation store, add `--bundle TerminallyLLM-provenance.sigstore.json`.
 
 ## macOS: Developer ID and notarization
 After installing:

@@ -80,7 +80,7 @@ Get the newest build from **[Releases](../../releases/latest)**:
 - **`latest.yml`, `latest-mac.yml`, `latest-linux.yml`:** the update feeds the app reads.
 - **`latest*.yml.sig`:** each feed's signature by the release key (Ed25519), checked by the app before it downloads an update.
 - **`.zip` and `.blockmap` files:** the files those updates download.
-- **`TerminallyLLM-provenance-<platform>.sigstore.json`:** signed build provenance for every file.
+- **`TerminallyLLM-provenance.sigstore.json`:** signed build provenance for every file.
 - **`TerminallyLLM-<version>-sbom.cdx.json`:** the software bill of materials (CycloneDX): every JavaScript package inside the app, with its version.
 
 ## More

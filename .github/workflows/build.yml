@@ -43,6 +43,7 @@ jobs:
       ref: ${{ steps.pick.outputs.ref }}
       sha: ${{ steps.pick.outputs.sha }}
       publish: ${{ steps.pick.outputs.publish }}
+      all: ${{ steps.pick.outputs.all }}
     steps:
       - id: pick
         shell: bash
@@ -61,7 +62,7 @@ jobs:
           macos='{"os":"macos-latest","artifact":"macos"}'
           case "$want" in
             windows) matrix="[$windows]" ;; linux) matrix="[$linux]" ;; macos) matrix="[$macos]" ;;
-            *) matrix="[$linux,$windows,$macos]" ;;
+            *) matrix="[$linux,$windows,$macos]"; echo "all=true" >> "$GITHUB_OUTPUT" ;;
           esac
           # A release dispatch publishes unless it says otherwise; a manual run follows its checkbox.
           publish="$IN_PUBLISH"
@@ -77,10 +78,10 @@ jobs:
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"; echo "ref=$ref" >> "$GITHUB_OUTPUT"; echo "sha=$sha" >> "$GITHUB_OUTPUT"; echo "publish=$publish" >> "$GITHUB_OUTPUT"
   build:
     needs: plan
+    # Read-only (review #2 M8): this job runs the whole dev dependency tree (tests, compiler, packager), so it holds
+    # no token that can mint build provenance. The attest job below does that, and runs no package code.
     permissions:
       contents: read
-      id-token: write  # build provenance: the workflow's identity for the Sigstore signature
-      attestations: write  # build provenance: stored with this repository's attestations
     strategy:
       fail-fast: false
       matrix:
@@ -154,10 +155,11 @@ jobs:
             # The runner is Apple Silicon: smoke-test the arm64 app (the x64 one would need Rosetta).
             app=$(ls -d release/mac-arm64/TerminallyLLM.app 2>/dev/null || ls -d release/mac*/TerminallyLLM.app | head -1); bin="$app/Contents/MacOS/TerminallyLLM"
             # macOS has no `timeout`; perl's alarm is the portable equivalent.
-            ( perl -e 'alarm shift; exec @ARGV' 120 "$bin" --smoketest || true )
+            ( TLLM_TESTMODE=1 perl -e 'alarm shift; exec @ARGV' 120 "$bin" --smoketest || true )
           else
             sudo apt-get install -y -qq xvfb >/dev/null
-            ( timeout 120 xvfb-run -a release/linux-unpacked/terminallyllm --smoketest --no-sandbox || true )
+            # A packaged build honours test switches only with TLLM_TESTMODE=1 (review #2 M7).
+            ( TLLM_TESTMODE=1 timeout 120 xvfb-run -a release/linux-unpacked/terminallyllm --smoketest --no-sandbox || true )
           fi
           f="$(node -p "require('os').tmpdir()")/TerminallyLLM-smoketest/out/smoke.json"
           [ -f "$f" ] || { echo "::error::the packaged app didn't write $f (did it start?)"; exit 1; }
@@ -173,39 +175,14 @@ jobs:
           ver=$(node -p "require('./package.json').version")
           npm sbom --sbom-format cyclonedx --omit dev --package-lock-only > "release/TerminallyLLM-$ver-sbom.cdx.json"
           node -e 'const s=require(process.argv[1]); if(!(s.components||[]).length){console.log("::error::empty SBOM"); process.exit(1)}; console.log(s.components.length+" components")' "$PWD/release/TerminallyLLM-$ver-sbom.cdx.json"
-      # Signed build provenance (SLSA, Sigstore) for every file published: anyone can check that an
-      # installer or update feed was built by this workflow, from which source commit, with
-      # `gh attestation verify <file> -R JeremiePineau/terminallyllm-releases` (docs: VERIFY.md).
-      - name: Attest build provenance
-        id: provenance
-        if: needs.plan.outputs.publish == 'true' && matrix.artifact != 'macos'
-        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2, pinned to a commit
-        with:
-          subject-path: |
-            release/*.exe
-            release/*.dmg
-            release/*.zip
-            release/*.AppImage
-            release/*.deb
-            release/latest*.yml
-            release/*.cdx.json
-      # The signed bundle also goes on the release, next to the installers (verifiers that read
-      # release files, like OpenSSF Scorecard, look for it there).
-      - name: Keep the provenance bundle with the release
-        if: needs.plan.outputs.publish == 'true' && matrix.artifact != 'macos'
-        shell: bash
-        env:
-          BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
-        run: cp "$BUNDLE" "release/TerminallyLLM-provenance-${{ matrix.artifact }}.sigstore.json"
       - name: Check this platform's release files
         if: needs.plan.outputs.publish == 'true' && matrix.artifact != 'macos'
         shell: bash
         run: |
           set -uo pipefail
           case "${{ matrix.artifact }}" in
-            windows) need=(release/*.exe release/*.exe.blockmap release/TerminallyLLM-provenance-windows.sigstore.json release/latest.yml) ;;
-            macos)   need=(release/*.dmg release/*.zip release/*.zip.blockmap release/TerminallyLLM-provenance-macos.sigstore.json release/latest-mac.yml) ;;
-            linux)   need=(release/*.AppImage release/*.deb release/*-sbom.cdx.json release/TerminallyLLM-provenance-linux.sigstore.json release/latest-linux.yml) ;;
+            windows) need=(release/*.exe release/*.exe.blockmap release/latest.yml) ;;
+            linux)   need=(release/*.AppImage release/*.deb release/*-sbom.cdx.json release/latest-linux.yml) ;;
           esac
           for f in "${need[@]}"; do [ -f "$f" ] || { echo "::error::missing $f (no update metadata means no updates)"; exit 1; }; done
       # Nothing is published from here: the files go to the publish job, which releases every platform at
@@ -227,7 +204,6 @@ jobs:
             release/*.deb
             release/latest*.yml
             release/*.cdx.json
-            release/*.sigstore.json
 
   # One release per version (v<version>), published only once every platform built, signed and passed its
   # checks: users never see a half-uploaded release, and a stalled platform delays the release instead of
@@ -242,8 +218,6 @@ jobs:
     environment: release
     permissions:
       contents: read
-      id-token: write
-      attestations: write
     runs-on: macos-latest
     timeout-minutes: 75
     steps:
@@ -293,25 +267,97 @@ jobs:
         with:
           name: mac-dist
           path: dist
-      # The signing secrets reach this one step only (never the Windows or Linux jobs, never other steps).
-      - name: Package, sign and notarize (macOS)
+      # The compiled app is only what the packager expects (review #2 M8): the main and preload bundles, the icon,
+      # the page and its hashed assets, as plain files. No symlink, no native module, nothing else that the
+      # packager would sign along with it.
+      - name: Check the compiled app before signing it
+        shell: bash
+        run: |
+          set -euo pipefail
+          [ -z "$(find dist -type l -o -type p -o -type s -o -type b -o -type c)" ] || { echo "::error::dist/ holds something other than files and folders"; exit 1; }
+          bad=$(find dist -type f | grep -Ev '^dist/electron/(main\.cjs|preload\.cjs|icon\.png)$|^dist/renderer/index\.html$|^dist/renderer/assets/[A-Za-z0-9_.-]+\.(js|css|png|svg|woff2?)$' || true)
+          [ -z "$bad" ] || { echo "::error::unexpected files in dist/:"; echo "$bad"; exit 1; }
+          for f in dist/electron/main.cjs dist/electron/preload.cjs dist/renderer/index.html; do [ -s "$f" ] || { echo "::error::missing $f"; exit 1; }; done
+          [ "$(node -p "require('./package.json').main")" = dist/electron/main.cjs ] || { echo "::error::package.json main moved"; exit 1; }
+          find dist -type f -perm -u+x | grep . && { echo "::error::executable files in dist/"; exit 1; } || true
+          echo "dist/: $(find dist -type f | wc -l | tr -d ' ') files, all expected"
+      # Signing in three steps (review #2 M8): no package code ever has a signing secret in its environment.
+      # 1. Apple's own tools import the certificate into a throwaway keychain as NON-EXTRACTABLE: anything running
+      #    later in this job can ask codesign to sign, but nothing can copy the private key out of the runner.
+      - name: Import the signing certificate (Apple tools only)
         shell: bash
         env:
           CSC_LINK: ${{ secrets.CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          [ -n "$CSC_LINK" ] && [ -n "$CSC_KEY_PASSWORD" ] || { echo "::error::the signing certificate secrets are missing: refusing to build an unsigned Mac app"; exit 1; }
+          kc="$RUNNER_TEMP/tllm-signing.keychain-db"; kcpw=$(openssl rand -hex 24); p12="$RUNNER_TEMP/cert.p12"
+          trap 'rm -f "$p12"' EXIT
+          ( umask 077; printf '%s' "$CSC_LINK" | base64 --decode > "$p12" )
+          security create-keychain -p "$kcpw" "$kc"
+          security set-keychain-settings -lut 7200 "$kc"
+          security unlock-keychain -p "$kcpw" "$kc"
+          security import "$p12" -k "$kc" -P "$CSC_KEY_PASSWORD" -T /usr/bin/codesign -x   # -x: the private key can't be exported
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$kcpw" "$kc" >/dev/null
+          security list-keychains -d user -s "$kc" $(security list-keychains -d user | tr -d '"')
+          id=$(security find-identity -v -p codesigning "$kc" | sed -n 's/.*"\(Developer ID Application: [^"]*\)".*/\1/p' | head -1)
+          [ -n "$id" ] || { echo "::error::no Developer ID Application identity in the certificate"; exit 1; }
+          echo "TLLM_KEYCHAIN=$kc" >> "$GITHUB_ENV"; echo "CSC_NAME=${id#Developer ID Application: }" >> "$GITHUB_ENV"
+          # Proof for the record: exporting the key fails.
+          if security export -k "$kc" -t privKeys -f pkcs12 -P x -o "$RUNNER_TEMP/try.p12" >/dev/null 2>&1; then echo "::error::the signing key is exportable"; rm -f "$RUNNER_TEMP/try.p12"; exit 1; fi
+          echo "signing identity: $id (private key non-extractable)"
+      # 2. electron-builder packages and signs through that keychain, with no secret in its environment and no notary
+      #    key: it can't take the certificate away, and can't notarize anything.
+      - name: Package and sign (no secrets in the environment)
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "true"
+        run: |
+          set -euo pipefail
+          npx electron-builder --mac --publish never -c.mac.notarize=false
+      # 3. Apple's own tools notarize each disk image (that covers the app inside it, x64 and arm64) and staple the
+      #    tickets; the notary key exists only in this step.
+      - name: Notarize and staple (Apple tools only)
+        shell: bash
+        env:
           APPLE_API_KEY_B64: ${{ secrets.APPLE_API_KEY }}
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
         run: |
           set -euo pipefail
-          for v in CSC_LINK CSC_KEY_PASSWORD APPLE_API_KEY_B64 APPLE_API_KEY_ID APPLE_API_ISSUER; do
-            [ -n "${!v}" ] || { echo "::error::secret for $v is missing: refusing to build an unsigned Mac app"; exit 1; }
-          done
+          for v in APPLE_API_KEY_B64 APPLE_API_KEY_ID APPLE_API_ISSUER; do [ -n "${!v}" ] || { echo "::error::secret for $v is missing"; exit 1; }; done
           key="$RUNNER_TEMP/notary-key.p8"; trap 'rm -f "$key"' EXIT
           ( umask 077; printf '%s' "$APPLE_API_KEY_B64" | base64 --decode > "$key" )
-          export APPLE_API_KEY="$key"
-          unset APPLE_API_KEY_B64
-          npx electron-builder --publish never
+          for dmg in release/*.dmg; do
+            xcrun notarytool submit "$dmg" --key "$key" --key-id "$APPLE_API_KEY_ID" --issuer "$APPLE_API_ISSUER" --wait --timeout 60m | tee "$RUNNER_TEMP/notary.log"
+            grep -q "status: Accepted" "$RUNNER_TEMP/notary.log" || { echo "::error::notarization of $dmg was not accepted"; exit 1; }
+            xcrun stapler staple "$dmg"
+          done
+          for app in release/mac*/TerminallyLLM.app; do xcrun stapler staple "$app"; done
+      # 4. Stapling changed the disk images: their size and SHA-512 in latest-mac.yml are updated to match (the zips,
+      #    which the in-app updater installs, are unchanged). The attest job checks every feed against its files.
+      - name: Feed hashes for the stapled disk images
+        shell: bash
+        run: |
+          set -euo pipefail
+          node - <<'JS'
+          const fs = require("fs"), crypto = require("crypto");
+          const f = "release/latest-mac.yml", lines = fs.readFileSync(f, "utf8").split("\n");
+          let cur = null, n = 0;
+          for (let i = 0; i < lines.length; i++) {
+            const m = /^ {2}- url: (\S+)$/.exec(lines[i]); if (m) { cur = m[1]; continue; }
+            if (cur && cur.endsWith(".dmg")) {
+              const b = fs.readFileSync(`release/${cur}`);
+              if (/^ {4}sha512: /.test(lines[i])) { lines[i] = `    sha512: ${crypto.createHash("sha512").update(b).digest("base64")}`; n++; }
+              else if (/^ {4}size: /.test(lines[i])) lines[i] = `    size: ${b.length}`;
+            }
+            if (/^\S/.test(lines[i])) cur = null;
+          }
+          if (!n) { console.log("::error::no disk image in latest-mac.yml"); process.exit(1); }
+          fs.writeFileSync(f, lines.join("\n"));
+          console.log(`latest-mac.yml: ${n} disk images updated`);
+          JS
       # Never ship a Mac build that isn't Developer ID signed, notarized and stapled, with the native
       # terminal module inside it signed too.
       - name: Check the signature and notarization (macOS)
@@ -342,32 +388,17 @@ jobs:
         run: |
           set -uo pipefail
           app=$(ls -d release/mac-arm64/TerminallyLLM.app 2>/dev/null || ls -d release/mac*/TerminallyLLM.app | head -1); bin="$app/Contents/MacOS/TerminallyLLM"
-          ( perl -e 'alarm shift; exec @ARGV' 120 "$bin" --smoketest || true )
+          ( TLLM_TESTMODE=1 perl -e 'alarm shift; exec @ARGV' 120 "$bin" --smoketest || true )
           f="$(node -p "require('os').tmpdir()")/TerminallyLLM-smoketest/out/smoke.json"
           [ -f "$f" ] || { echo "::error::the packaged app didn't write $f (did it start?)"; exit 1; }
           cat "$f"
           node -e 'const r=require(process.argv[1]); if(!r.ok){console.log("::error::smoke test failed: "+JSON.stringify(r)); process.exit(1)}' "$f"
-      - name: Attest build provenance
-        id: provenance
-        if: needs.plan.outputs.publish == 'true'
-        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2, pinned to a commit
-        with:
-          subject-path: |
-            release/*.dmg
-            release/*.zip
-            release/latest-mac.yml
-      - name: Keep the provenance bundle with the release
-        if: needs.plan.outputs.publish == 'true'
-        shell: bash
-        env:
-          BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
-        run: cp "$BUNDLE" release/TerminallyLLM-provenance-macos.sigstore.json
       - name: Check the release files (macOS)
         if: needs.plan.outputs.publish == 'true'
         shell: bash
         run: |
           set -uo pipefail
-          for f in release/*.dmg release/*.zip release/*.zip.blockmap release/TerminallyLLM-provenance-macos.sigstore.json release/latest-mac.yml; do [ -f "$f" ] || { echo "::error::missing $f"; exit 1; }; done
+          for f in release/*.dmg release/*.zip release/*.zip.blockmap release/latest-mac.yml; do [ -f "$f" ] || { echo "::error::missing $f"; exit 1; }; done
       - name: Hand the files on
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2, pinned to a commit
         with:
@@ -379,11 +410,96 @@ jobs:
             release/*.zip
             release/*.zip.blockmap
             release/latest-mac.yml
-            release/*.sigstore.json
-  publish:
+      - name: Remove the signing keychain
+        if: always()
+        shell: bash
+        run: '[ -z "${TLLM_KEYCHAIN:-}" ] || security delete-keychain "$TLLM_KEYCHAIN" || true'
+  # Build provenance in a job of its own (review #2 M8): it holds the only token that can mint attestations, and
+  # runs no package code at all (no checkout, no npm). Before attesting, it checks what the builds handed over: the
+  # exact set of release files, each update feed in the strict shape the app accepts, and every installer a feed
+  # lists present with that feed's size and SHA-512. Then it signs provenance for every file (SLSA, Sigstore):
+  # `gh attestation verify <file> -R JeremiePineau/terminallyllm-releases` (VERIFY.md).
+  attest:
     needs: [plan, build, sign-mac]
-    # Every platform built and passed (the Mac one in its signing job), and this is a publishing run.
-    if: needs.plan.outputs.publish == 'true' && needs.build.result == 'success' && needs.sign-mac.result == 'success'
+    # Its checks run on every all-platform build, dry runs included (so a dry run proves them); attesting and handing
+    # on happen only when publishing.
+    if: needs.build.result == 'success' && needs.sign-mac.result == 'success' && (needs.plan.outputs.publish == 'true' || needs.plan.outputs.all == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write  # build provenance: the workflow's identity for the Sigstore signature
+      attestations: write  # build provenance: stored with this repository's attestations
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2, pinned to a commit
+        with:
+          pattern: release-*
+          path: out
+          merge-multiple: true
+      - name: Check every release file and that the feeds match them
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd out
+          [ -z "$(find . -mindepth 1 ! -type f)" ] || { echo "::error::the builds handed over something other than plain files"; exit 1; }
+          bad=$(ls | grep -Ev '^(TerminallyLLM-Setup-[0-9.]+\.exe(\.blockmap)?|TerminallyLLM-[0-9.]+(-arm64)?(-mac\.zip(\.blockmap)?|\.dmg)|TerminallyLLM-[0-9.]+\.AppImage|terminallyllm_[0-9.]+_amd64\.deb|TerminallyLLM-[0-9.]+-sbom\.cdx\.json|latest(-mac|-linux)?\.yml)$' || true)
+          [ -z "$bad" ] || { echo "::error::unexpected release files:"; echo "$bad"; exit 1; }
+          node - <<'JS'
+          const fs = require("fs"), crypto = require("crypto");
+          const fail = (m) => { console.log(`::error::${m}`); process.exit(1); };
+          for (const feed of ["latest.yml", "latest-mac.yml", "latest-linux.yml"]) {
+            if (!fs.existsSync(feed)) fail(`${feed} missing`);
+            const files = []; let cur = null, inFiles = false; const top = new Set();
+            for (const line of fs.readFileSync(feed, "utf8").replace(/\r?\n$/, "").split("\n")) {
+              let m;
+              if ((m = /^(version|path|sha512|releaseDate):\s*\S/.exec(line))) { if (top.has(m[1])) fail(`${feed}: ${m[1]} twice`); top.add(m[1]); inFiles = false; cur = null; }
+              else if (line === "files:") inFiles = true;
+              else if (inFiles && (m = /^ {2}- url:\s*([A-Za-z0-9._-]+)$/.exec(line))) files.push((cur = { url: m[1] }));
+              else if (inFiles && cur && (m = /^ {4}(sha512|size|blockMapSize):\s*(\S+)$/.exec(line))) cur[m[1]] = m[1] === "sha512" ? m[2] : Number(m[2]);
+              else fail(`${feed}: a line the app wouldn't accept: ${line}`);
+            }
+            if (!files.length) fail(`${feed} lists no installer`);
+            for (const f of files) {
+              if (!fs.existsSync(f.url)) fail(`${feed} lists ${f.url}, which no build produced`);
+              const b = fs.readFileSync(f.url), h = crypto.createHash("sha512").update(b).digest("base64");
+              if (h !== f.sha512 || b.length !== f.size) fail(`${feed}: ${f.url} doesn't match its size or SHA-512`);
+            }
+            console.log(`${feed}: ${files.length} installers, sizes and SHA-512 match`);
+          }
+          JS
+      - name: Attest build provenance
+        id: provenance
+        if: needs.plan.outputs.publish == 'true'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2, pinned to a commit
+        with:
+          subject-path: |
+            out/*.exe
+            out/*.dmg
+            out/*.zip
+            out/*.AppImage
+            out/*.deb
+            out/latest*.yml
+            out/*.cdx.json
+      # The signed bundle also goes on the release, next to the installers (verifiers that read release files, like
+      # OpenSSF Scorecard, look for it there).
+      - name: Keep the provenance bundle with the release
+        if: needs.plan.outputs.publish == 'true'
+        shell: bash
+        env:
+          BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
+        run: cp "$BUNDLE" out/TerminallyLLM-provenance.sigstore.json
+      - if: needs.plan.outputs.publish == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2, pinned to a commit
+        with:
+          name: attested
+          retention-days: 1
+          if-no-files-found: error
+          path: out/
+  publish:
+    needs: [plan, build, sign-mac, attest]
+    # Every platform built and passed (the Mac one in its signing job), was checked and attested, and this is a
+    # publishing run.
+    if: needs.plan.outputs.publish == 'true' && needs.attest.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -391,9 +507,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2, pinned to a commit
         with:
-          pattern: release-*
+          name: attested
           path: out
-          merge-multiple: true
       # The update feeds are NOT signed here (SEC-4918 G-7): the release key never sits in GitHub. This job uploads
       # everything as a draft; the maintainer's scripts/sign-release.mjs checks the draft's provenance, signs the
       # feeds on their computer, uploads the signatures, publishes and removes older releases. Until then the app
