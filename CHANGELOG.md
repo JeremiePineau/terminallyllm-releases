@@ -2,6 +2,18 @@
 
 Every TerminallyLLM release, newest first. Only the newest installers are kept on the [Releases](../../releases/latest) page; these notes stay.
 
+## 0.25.0 — 2026-12-03
+The fixes from the second security review, and our own testing of them.
+- **Approvals hold up against tricky shell lines.** The approval check reads commands the way bash does, and anything it can't read exactly waits for your card. We tested it against bash with tens of thousands of generated lines.
+- **Every tool reaches the approval check,** not only a fixed list. A tool it doesn't know (scheduled triggers, cron jobs, notifications) waits for your card. Plain reads stay instant.
+- **"Always allow" no longer remembers commands that run the project's own code** (`npm test`, `make`, `pytest`…): a session can edit what they run, so they ask each time.
+- **Changes pulled from the store's remote wait for your review** in Settings › Store: you see the files, the commits and the diff, then apply them.
+- **Copying from Claude still works,** but a Claude pane can only write your clipboard right after you select or copy in it.
+- **Importing a settings file lists any security setting it would change,** and keeps yours unless you choose the file's.
+- **Updates are tied to exactly what was signed:** every file, name, size and hash. An update whose signature is more than six months old, or older than one you've already seen, isn't installed.
+- **Safer links:** a link whose text shows one address but goes to another asks first, in notes and project memory too. A page Claude opens says how much data its address carries.
+- Mac builds are now signed without the build tools ever seeing the signing key, and every release waits for the maintainer's approval in GitHub.
+
 ## 0.24.13 — 2026-12-01
 - **Your home folder's configuration is off-limits to project and squad sessions:** they can't edit any dotfile or dot-folder in it (shell, editor, tool and credential configs, Claude plugins), apart from TerminallyLLM's own data folder. Many of those files run code later.
 - **MCP servers you haven't mapped in Settings:** a tool that writes or changes something (creates an issue, commits a file, edits a page) now waits for your card the first time; **Always allow** remembers it. Tools that plainly send are never remembered.

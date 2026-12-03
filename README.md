@@ -37,7 +37,7 @@ A project manager per project, a Claude session that keeps the project's memory 
 ![Today: what's on you and what's waiting on others, across projects](screenshots/today.png)
 
 ### Outward actions wait for your OK
-A push, a post or a network call that writes from a session the app started is held on a card until you allow it, deny it with a reason Claude sees, or let Claude's own prompt decide.
+A push, a post or a network call that writes from a session the app started is held on a card until you allow it, deny it with a reason Claude sees, or let Claude's own prompt decide. Every tool goes through this check. A command it can't read exactly waits for you too.
 
 ![An approval card: a session wants to push, and waits for Allow or Deny](screenshots/approval.png)
 
