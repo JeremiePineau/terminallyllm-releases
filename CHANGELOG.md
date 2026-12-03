@@ -2,6 +2,15 @@
 
 Every TerminallyLLM release, newest first. Only the newest installers are kept on the [Releases](../../releases/latest) page; these notes stay.
 
+## 0.25.1 — 2026-12-03
+More hardening, from testing 0.25.0 the way the security reviewers do.
+- **On a Mac, project and squad sessions run their commands in bash,** the shell the approval check reads them as. Your own Claude panes keep your shell.
+- **If the approval check itself ever fails, the call waits for your confirmation** instead of going through.
+- **Sessions can't change another session's instructions:** a squad seat's brief, a PM's prompt or a PR tool's prompt.
+- **"Always allow" only remembers tools that can't run code** (linters, formatters, counters); everything else asks each time.
+- An installed TerminallyLLM refuses to start with a debugging port. Reading files under `/net` on a Mac asks first.
+- Electron 44.11.6.
+
 ## 0.25.0 — 2026-12-03
 The fixes from the second security review, and our own testing of them.
 - **Approvals hold up against tricky shell lines.** The approval check reads commands the way bash does, and anything it can't read exactly waits for your card. We tested it against bash with tens of thousands of generated lines.
