@@ -120,8 +120,11 @@ jobs:
         run: |
           # Only the NAMES of failing tests are printed: vitest's diffs and code frames would put
           # private source in these public logs.
-          if ! npx vitest run --reporter=json --outputFile=results.json > test.log 2>&1; then
+          # The learned-tool fuzzer's findings are generated commands (no source): printed, with the tools' versions,
+          # since this runner's tools differ from the release computer's.
+          if ! FUZZ_REPORT="$RUNNER_TEMP/fuzz" npx vitest run --reporter=json --outputFile=results.json > test.log 2>&1; then
             node -e 'const r=require("./results.json");for(const f of r.testResults)for(const t of f.assertionResults)if(t.status==="failed")console.log("::error::failed: "+t.fullName)' || true
+            node -e 'const fs=require("fs"),p=process.env.RUNNER_TEMP+"/fuzz.learned.json";if(fs.existsSync(p)){const d=JSON.parse(fs.readFileSync(p,"utf8"));for(const [t,v] of Object.entries(d.versions||{}))console.log("learned tool: "+t+" "+v);for(const f of d.findings)console.log("::error::learned-tool finding: "+JSON.stringify(f))}' || true
             echo "::error::unit tests failed (details withheld, logs here are public)"; exit 1
           fi
       - name: Compile (output withheld; tsc and vite print source and these logs are public)
