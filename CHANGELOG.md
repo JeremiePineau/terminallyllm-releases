@@ -2,13 +2,14 @@
 
 Every TerminallyLLM release, newest first. Only the newest installers are kept on the [Releases](../../releases/latest) page; these notes stay.
 
-## 0.25.4 — 2026-12-07
+## 0.25.5 — 2026-12-07
+(0.25.4 was tagged but never published: its Linux build found two more commands "Always allow" let through, fixed here.)
 Closing what the 0.25.3 red-team passes left open, and a sandbox to try.
 - **New, off by default: run the app's own sessions in Claude Code's sandbox** (Settings › Projects). PMs, squad seats, sweeps and PR tools then write only to their project, reach only the package registries and hosts you allowed, and can't read your credentials; `gh` and `git push`/`fetch`/`pull` run outside it, from the project folder only, behind the approval cards. On Linux and WSL2 it needs `bubblewrap` and `socat`. Inside it, Docker, ssh and local dev servers can't be reached, and `git add -A` fails (sessions stage files by name).
 - **Edits to what your hooks run indirectly ask first:** the `package.json` an `npm run` hook reads, a tool's code config (eslint, vitest, pytest's `conftest.py`…), a plugin marketplace kept in the project.
 - MCP tools: addresses with any scheme, host fields at any depth, and tools that run code or call other tools wait for your card.
 - A program file named like a command (`git`, `ls`) in a PATH folder relative to the project can't be written.
-- The tools "Always allow" can learn are now tested against the real programs at every release.
+- The tools "Always allow" can learn are now tested against the real programs at every release. That found two: `yq -i` on a file named first, and `shfmt`/`gofmt` options after a file name (Go stops reading options there), both of which could write outside the project; they now ask.
 
 ## 0.25.3 — 2026-12-07
 (0.25.2 was tagged but never published: its macOS build stopped on a test, fixed here.)
