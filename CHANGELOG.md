@@ -2,6 +2,21 @@
 
 Every TerminallyLLM release, newest first. Only the newest installers are kept on the [Releases](../../releases/latest) page; these notes stay.
 
+## 0.25.2 — 2026-12-07
+A second round of hardening, from testing 0.25.1 the way the security reviewers do.
+- **Sessions can't write programs that would later run without asking:** folders on your PATH, Homebrew's folders, and the Python the approval check runs in.
+- **"Always allow" on a linter or formatter covers its everyday options only,** and only files inside the project. An option that writes elsewhere, runs another program or fetches a page asks each time.
+- **An installed TerminallyLLM refuses every spelling of a debugging switch.**
+- An MCP tool that writes files can't change other sessions' instructions, even after "Always allow".
+- **`ruff` and `tsc` are no longer remembered by "Always allow":** their config, which a session can edit, decides where they write. They ask each time.
+- **Sessions can't edit app settings in a Mac's `~/Library` or Windows' `AppData`** (Claude Desktop's config among them), `~/bin`, or installed apps.
+- If the approval check ever gets stuck, the call waits for your confirmation instead of going through.
+- **Read commands can't be turned into something else by data:** a `$(…)` or variable that could add options to a read program, or a value bash would evaluate as arithmetic, now asks.
+- **Downloads can't land outside the project or on a protected file** (`curl -o`, `wget -O` and friends); a download whose name the server picks asks.
+- `gh` reads that name a host other than github.com, and writes to services on this computer, ask first. Web addresses that browsers and Node read differently ask too.
+- Sessions can't edit the Windows profile's dotfiles from WSL, or the scripts your Claude hooks, status line or git hooks run.
+- Build tools updated: `npm audit` reports nothing, build tools included.
+
 ## 0.25.1 — 2026-12-03
 More hardening, from testing 0.25.0 the way the security reviewers do.
 - **On a Mac, project and squad sessions run their commands in bash,** the shell the approval check reads them as. Your own Claude panes keep your shell.
