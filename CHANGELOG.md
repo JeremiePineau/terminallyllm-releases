@@ -2,7 +2,8 @@
 
 Every TerminallyLLM release, newest first. Only the newest installers are kept on the [Releases](../../releases/latest) page; these notes stay.
 
-## 0.25.2 — 2026-12-07
+## 0.25.3 — 2026-12-07
+(0.25.2 was tagged but never published: its macOS build stopped on a test, fixed here.)
 A second round of hardening, from testing 0.25.1 the way the security reviewers do.
 - **Sessions can't write programs that would later run without asking:** folders on your PATH, Homebrew's folders, and the Python the approval check runs in.
 - **"Always allow" on a linter or formatter covers its everyday options only,** and only files inside the project. An option that writes elsewhere, runs another program or fetches a page asks each time.
