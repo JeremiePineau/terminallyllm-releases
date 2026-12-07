@@ -2,8 +2,8 @@
 
 Every TerminallyLLM release, newest first. Only the newest installers are kept on the [Releases](../../releases/latest) page; these notes stay.
 
-## 0.25.6 — 2026-12-07
-(0.25.4 and 0.25.5 were tagged but never published: their builds stopped on tests. 0.25.4's found two more commands "Always allow" let through, fixed here.)
+## 0.25.7 — 2026-12-07
+(0.25.4 to 0.25.6 were tagged but never published: their builds stopped on tests. 0.25.4's found two more commands "Always allow" let through, fixed here.)
 Closing what the 0.25.3 red-team passes left open, and a sandbox to try.
 - **New, off by default: run the app's own sessions in Claude Code's sandbox** (Settings › Projects). PMs, squad seats, sweeps and PR tools then write only to their project, reach only the package registries and hosts you allowed, and can't read your credentials; `gh` and `git push`/`fetch`/`pull` run outside it, from the project folder only, behind the approval cards. On Linux and WSL2 it needs `bubblewrap` and `socat`. Inside it, Docker, ssh and local dev servers can't be reached, and `git add -A` fails (sessions stage files by name).
 - **Edits to what your hooks run indirectly ask first:** the `package.json` an `npm run` hook reads, a tool's code config (eslint, vitest, pytest's `conftest.py`…), a plugin marketplace kept in the project.
