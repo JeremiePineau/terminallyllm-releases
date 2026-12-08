@@ -3,6 +3,9 @@
 # Builds every platform from the private source, then publishes one release per version (v<version>),
 # with the installers and update feeds electron-updater reads anonymously, and keeps only that release.
 name: Build installers
+# The run's name carries the source tag and commit (audit of 0.25.8, N7): the provenance names this workflow but not
+# its inputs, so scripts/sign-release.mjs reads them back from here and signs only the tag's own commit. Display only.
+run-name: "Build installers ${{ inputs.ref }} @ ${{ inputs.sha }}"
 on:
   repository_dispatch:
     types: [build]
@@ -78,6 +81,9 @@ jobs:
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"; echo "ref=$ref" >> "$GITHUB_OUTPUT"; echo "sha=$sha" >> "$GITHUB_OUTPUT"; echo "publish=$publish" >> "$GITHUB_OUTPUT"
   build:
     needs: plan
+    # The source repo's read-only deploy key lives in this environment, which only main may use (red-team after
+    # 0.25.8, NEW-1): a workflow pushed to another branch can't read it. No reviewers: builds don't wait.
+    environment: source
     # Read-only (review #2 M8): this job runs the whole dev dependency tree (tests, compiler, packager), so it holds
     # no token that can mint build provenance. The attest job below does that, and runs no package code.
     permissions:
@@ -112,7 +118,6 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0, pinned to a commit
         with:
           node-version: 22
-          cache: npm
       # npm ci installs the node-pty prebuild for THIS runner's OS (@lydell/node-pty-<os>-<arch>).
       - run: npm ci
       - name: Unit tests
@@ -243,7 +248,6 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0, pinned to a commit
         with:
           node-version: 22
-          cache: npm
       - name: Install without install scripts
         shell: bash
         run: |
