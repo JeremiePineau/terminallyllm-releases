@@ -2,7 +2,8 @@
 
 Every TerminallyLLM release, newest first. Only the newest installers are kept on the [Releases](../../releases/latest) page; these notes stay.
 
-## 0.25.9 — 2026-12-08
+## 0.25.10 — 2026-12-08
+(0.25.9 was tagged but never published: a test ran out of time on the macOS build, fixed here.)
 Fixes from a fresh audit of 0.25.8, and two re-audits of those fixes.
 - **The app only answers Claude's add-folder dialog for a session that hasn't started work yet,** never while a permission prompt is showing, and never for a resumed conversation. Text the model wrote earlier can no longer get a "Yes" typed for it.
 - **When the approval check can't finish (a crash, a timeout, a changed rules file), the app's sessions refuse the call** instead of handing it to Claude's prompt.
