@@ -2,6 +2,18 @@
 
 Every TerminallyLLM release, newest first. Only the newest installers are kept on the [Releases](../../releases/latest) page; these notes stay.
 
+## 0.25.9 — 2026-12-08
+Fixes from a fresh audit of 0.25.8, and two re-audits of those fixes.
+- **The app only answers Claude's add-folder dialog for a session that hasn't started work yet,** never while a permission prompt is showing, and never for a resumed conversation. Text the model wrote earlier can no longer get a "Yes" typed for it.
+- **When the approval check can't finish (a crash, a timeout, a changed rules file), the app's sessions refuse the call** instead of handing it to Claude's prompt.
+- **Approval cards spell out every unusual character** in what a call does and where it goes: `gıthub.com` and look-alike dots show up as such. The push card's remote address too.
+- **Git protections cover every config file a repo can use,** worktree-only config included. A program setting git can't switch off makes the app refuse to run git there. Git older than 2.26 is refused rather than run unprotected.
+- **Sessions can't read other processes' environments** (`/proc`) or write to terminal devices, through Claude's file tools or an MCP server, in any spelling of the path.
+- **In the sandbox, git can't run a program outside it:** options that name one are refused on every remote command, in any abbreviation, and so is a remote that's a folder on this computer.
+- An imported settings file now shows you if it would change update checks, how links open, where nudge drafts go, reviewers, or the folder sessions start in.
+- Messages delivered to a sleeping session are marked as that session's, not yours.
+- Installers are built only from the releases repo's `main`, without a shared cache, and the signing step checks it.
+
 ## 0.25.8 — 2026-12-07
 (0.25.4 to 0.25.7 were tagged but never published: their builds stopped on tests. 0.25.4's found two more commands "Always allow" let through, fixed here.)
 Closing what the 0.25.3 red-team passes left open, and a sandbox to try.

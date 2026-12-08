@@ -10,7 +10,7 @@ waiting for you, which skills each prompt triggered, and the pages it publishes,
 browser. It runs the real `claude` CLI: your login, plugins and skills work as they do in any terminal.
 
 <!-- release-status -->
-> **Status:** v0.25.8, released 2026-12-07. Built and tested on Windows, Linux and macOS.
+> **Status:** v0.25.9, released 2026-12-08. Built and tested on Windows, Linux and macOS.
 
 ![TerminallyLLM: three Claude sessions working side by side in one tab](screenshots/hero.png)
 
@@ -37,7 +37,7 @@ A project manager per project, a Claude session that keeps the project's memory 
 ![Today: what's on you and what's waiting on others, across projects](screenshots/today.png)
 
 ### Outward actions wait for your OK
-A push, a post or a network call that writes from a session the app started is held on a card until you allow it, deny it with a reason Claude sees, or let Claude's own prompt decide. Every tool goes through this check. A command it can't read exactly waits for you too. If you want more, those sessions can also run in Claude Code's sandbox (Settings › Projects, off by default): they write only to their project, reach only the package registries and hosts you allowed, and can't read your credentials.
+A push, a post or a network call that writes from a session the app started is held on a card until you allow it, deny it with a reason Claude sees, or let Claude's own prompt decide. Every tool goes through this check. A command it can't read exactly waits for you too. If the check itself can't run, the call is refused, never let through. If you want more, those sessions can also run in Claude Code's sandbox (Settings › Projects, off by default): they write only to their project, reach only the package registries and hosts you allowed, and can't read your credentials.
 
 ![An approval card: a session wants to push, and waits for Allow or Deny](screenshots/approval.png)
 
