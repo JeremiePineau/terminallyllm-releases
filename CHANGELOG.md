@@ -2,6 +2,17 @@
 
 Every TerminallyLLM release, newest first. Only the newest installers are kept on the [Releases](../../releases/latest) page; these notes stay.
 
+## 0.25.11 — 2026-12-09
+Fixes from an audit of 0.25.10 and two re-audits of those fixes.
+- **A shell given a script file no longer passes as a read:** `bash FILE -c …`, `BASH_ENV=FILE bash -c …`, and a redirect, input file or `xargs` around `bash -c` wait for your card.
+- **Sessions can't reach other processes' environments through indirect paths:** variables and word splitting, `~`, `CDPATH`, `xargs`, links such as `/dev/fd/..`, functions defined on the line, or a recursive search from `/` in any spelling.
+- **Claude's file tools can't read credential folders anywhere** (`.ssh`, `.aws`, gh's and gcloud's config…, your Windows home from WSL included), or credential files such as `.netrc`, `.npmrc`, `.pgpass` and `~/.claude.json` in any home folder.
+- On a Mac, wildcards and variables can no longer reach a `/net` automount, which sends a hostname out.
+- The approval scripts are put back correctly even if a link or folder was planted on their path.
+- In the sandbox, more secret variables are dropped (`SSH_AUTH_SOCK`, `*_PASS`, `*_PWD`, `DATABASE_URL`…).
+- An imported settings file now also shows if it changes your identity, reply voice or channels.
+- Everyday reads that started asking pass again: `cat "$(git rev-parse --show-toplevel)/package.json"`, `wc -l $(git ls-files)`, `find . -name '*.ts' | xargs wc -l`.
+
 ## 0.25.10 — 2026-12-08
 (0.25.9 was tagged but never published: a test ran out of time on the macOS build, fixed here.)
 Fixes from a fresh audit of 0.25.8, and two re-audits of those fixes.
