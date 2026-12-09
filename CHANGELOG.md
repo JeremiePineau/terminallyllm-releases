@@ -2,7 +2,8 @@
 
 Every TerminallyLLM release, newest first. Only the newest installers are kept on the [Releases](../../releases/latest) page; these notes stay.
 
-## 0.25.13 — 2026-12-09
+## 0.25.14 — 2026-12-09
+(0.25.13 was tagged but never published: two tests failed on the macOS build, fixed here.)
 Fixes from three independent audits of 0.25.12 and two re-audits of those fixes.
 - **The context gauge no longer runs a folder's own Claude settings.** It used to run Claude in whatever folder a session had moved into, so a cloned repo's or a pull request's hooks could run without a trust prompt. It now runs in the folder the pane started in, with only your own settings.
 - **Plain Claude panes can't change the app's own data through the shell** (notes, the team store, approval rules): such a command (or an MCP tool's write) now asks you first, and anything that changes, deletes or replaces the notes, briefs or knowledge the app hands your sessions is put back within seconds. Everything else in them works as before.
