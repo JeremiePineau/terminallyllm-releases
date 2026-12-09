@@ -2,6 +2,16 @@
 
 Every TerminallyLLM release, newest first. Only the newest installers are kept on the [Releases](../../releases/latest) page; these notes stay.
 
+## 0.25.13 — 2026-12-09
+Fixes from three independent audits of 0.25.12 and two re-audits of those fixes.
+- **The context gauge no longer runs a folder's own Claude settings.** It used to run Claude in whatever folder a session had moved into, so a cloned repo's or a pull request's hooks could run without a trust prompt. It now runs in the folder the pane started in, with only your own settings.
+- **Plain Claude panes can't change the app's own data through the shell** (notes, the team store, approval rules): such a command (or an MCP tool's write) now asks you first, and anything that changes, deletes or replaces the notes, briefs or knowledge the app hands your sessions is put back within seconds. Everything else in them works as before.
+- **More hidden commands are caught:** one inside `< <(…)`, a line that only sets a variable like `HOME` before a download, a forced overwrite (`>|`) aimed at a program, `file://` addresses, `sort --files0-from`.
+- **Shell reads of your credentials ask** (`~/.ssh`, gh's and cloud tools' config, `.netrc`…), as Claude's own file tools already did, and so does a recursive search of a folder holding them, or one following links into them.
+- The team store pushes only where you approved: not to a second address on its remote, nor where a rewrite in your git config would send it (your credential helpers still apply).
+- Link warnings catch an address anywhere in a link's text and always show the real host. The push card names the remote git will really push to.
+- Mac builds: the app is compiled a second time in a separate job and signed only if both builds match, and notarizing runs in a job of its own (each release now asks the maintainer to approve twice).
+
 ## 0.25.12 — 2026-12-09
 (0.25.11 was tagged but never published: a Linux-only test ran on the macOS build, fixed here.)
 Fixes from an audit of 0.25.10 and two re-audits of those fixes.

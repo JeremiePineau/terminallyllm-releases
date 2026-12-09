@@ -220,9 +220,48 @@ jobs:
   # "release" environment (only this repository's main can use it), and this job never runs a package's install
   # scripts, the tests or the build tooling: it installs with scripts off (only Electron's own download runs),
   # takes the compiled app from the build job, then packages, signs, notarizes and checks.
-  sign-mac:
+  # The compiled app is compiled again here, from the same commit, with the bundlers only (vite, esbuild; no tests, no
+  # install scripts), and must match the build job's byte for byte (audit of 0.25.12, M8: the signing job's check saw
+  # names and types only). A job of its own, with no secrets (re-audit of 0.25.13): a process the bundlers left running
+  # can't reach the signing keychain. A difference stops the release. Output withheld: public logs.
+  verify-mac:
     needs: [plan, build]
     if: contains(needs.plan.outputs.matrix, 'macos')
+    environment: source  # the read-only deploy key on the source repo; main only, no secret for signing
+    permissions:
+      contents: read
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0, pinned to a commit
+        with:
+          repository: ${{ env.SOURCE_REPO }}
+          ref: ${{ needs.plan.outputs.sha || needs.plan.outputs.ref }}
+          ssh-key: ${{ secrets.SOURCE_SSH_KEY }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0, pinned to a commit
+        with:
+          node-version: 22
+      - name: Install without install scripts
+        shell: bash
+        run: npm ci --ignore-scripts
+      - name: The compiled app, from the build job
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2, pinned to a commit
+        with:
+          name: mac-dist
+          path: ${{ runner.temp }}/dist-from-build
+      - name: Compile again here and compare with the build job's
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! npm run build > "$RUNNER_TEMP/compile.log" 2>&1; then echo "::error::compile failed in the verifying job"; exit 1; fi
+          if ! diff -r -q "$RUNNER_TEMP/dist-from-build" dist > "$RUNNER_TEMP/dist.diff" 2>&1; then
+            echo "::error::the build job's compiled app differs from the one compiled here: not signing"; sed 's/^/  /' "$RUNNER_TEMP/dist.diff" | head -20; exit 1
+          fi
+          echo "dist/: identical to the build job's ($(find dist -type f | wc -l | tr -d ' ') files)"
+  sign-mac:
+    needs: [plan, build, verify-mac]
+    if: contains(needs.plan.outputs.matrix, 'macos') && needs.verify-mac.result == 'success'
     environment: release
     permissions:
       contents: read
@@ -323,51 +362,9 @@ jobs:
         run: |
           set -euo pipefail
           npx electron-builder --mac --publish never -c.mac.notarize=false
-      # 3. Apple's own tools notarize each disk image (that covers the app inside it, x64 and arm64) and staple the
-      #    tickets; the notary key exists only in this step.
-      - name: Notarize and staple (Apple tools only)
-        shell: bash
-        env:
-          APPLE_API_KEY_B64: ${{ secrets.APPLE_API_KEY }}
-          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
-          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
-        run: |
-          set -euo pipefail
-          for v in APPLE_API_KEY_B64 APPLE_API_KEY_ID APPLE_API_ISSUER; do [ -n "${!v}" ] || { echo "::error::secret for $v is missing"; exit 1; }; done
-          key="$RUNNER_TEMP/notary-key.p8"; trap 'rm -f "$key"' EXIT
-          ( umask 077; printf '%s' "$APPLE_API_KEY_B64" | base64 --decode > "$key" )
-          for dmg in release/*.dmg; do
-            xcrun notarytool submit "$dmg" --key "$key" --key-id "$APPLE_API_KEY_ID" --issuer "$APPLE_API_ISSUER" --wait --timeout 60m | tee "$RUNNER_TEMP/notary.log"
-            grep -q "status: Accepted" "$RUNNER_TEMP/notary.log" || { echo "::error::notarization of $dmg was not accepted"; exit 1; }
-            xcrun stapler staple "$dmg"
-          done
-          for app in release/mac*/TerminallyLLM.app; do xcrun stapler staple "$app"; done
-      # 4. Stapling changed the disk images: their size and SHA-512 in latest-mac.yml are updated to match (the zips,
-      #    which the in-app updater installs, are unchanged). The attest job checks every feed against its files.
-      - name: Feed hashes for the stapled disk images
-        shell: bash
-        run: |
-          set -euo pipefail
-          node - <<'JS'
-          const fs = require("fs"), crypto = require("crypto");
-          const f = "release/latest-mac.yml", lines = fs.readFileSync(f, "utf8").split("\n");
-          let cur = null, n = 0;
-          for (let i = 0; i < lines.length; i++) {
-            const m = /^ {2}- url: (\S+)$/.exec(lines[i]); if (m) { cur = m[1]; continue; }
-            if (cur && cur.endsWith(".dmg")) {
-              const b = fs.readFileSync(`release/${cur}`);
-              if (/^ {4}sha512: /.test(lines[i])) { lines[i] = `    sha512: ${crypto.createHash("sha512").update(b).digest("base64")}`; n++; }
-              else if (/^ {4}size: /.test(lines[i])) lines[i] = `    size: ${b.length}`;
-            }
-            if (/^\S/.test(lines[i])) cur = null;
-          }
-          if (!n) { console.log("::error::no disk image in latest-mac.yml"); process.exit(1); }
-          fs.writeFileSync(f, lines.join("\n"));
-          console.log(`latest-mac.yml: ${n} disk images updated`);
-          JS
-      # Never ship a Mac build that isn't Developer ID signed, notarized and stapled, with the native
-      # terminal module inside it signed too.
-      - name: Check the signature and notarization (macOS)
+      # Never hand on a Mac build that isn't Developer ID signed with the hardened runtime, with the native terminal
+      # module inside it signed too. Notarization is checked in its own job.
+      - name: Check the signatures (macOS)
         shell: bash
         run: |
           set -euo pipefail
@@ -378,8 +375,6 @@ jobs:
             grep -q '^Authority=Developer ID Application:' <<<"$info" || { echo "::error::$app is not Developer ID signed"; exit 1; }
             grep -q 'flags=.*runtime' <<<"$info" || { echo "::error::$app lacks the hardened runtime"; exit 1; }
             grep -E '^(Authority|TeamIdentifier|Timestamp)=' <<<"$info"
-            spctl -a -vv -t exec "$app"
-            xcrun stapler validate "$app"
             n=0
             while IFS= read -r f; do codesign --verify --strict "$f" || { echo "::error::unsigned native file: $f"; exit 1; }; n=$((n+1)); done \
               < <(find "$app/Contents/Resources/app.asar.unpacked" -type f \( -name '*.node' -o -name 'spawn-helper' \))
@@ -406,6 +401,113 @@ jobs:
         run: |
           set -uo pipefail
           for f in release/*.dmg release/*.zip release/*.zip.blockmap release/latest-mac.yml; do [ -f "$f" ] || { echo "::error::missing $f"; exit 1; }; done
+      - name: Hand the signed files to the notarizing job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2, pinned to a commit
+        with:
+          name: signed-macos
+          retention-days: 1
+          if-no-files-found: error
+          path: |
+            release/*.dmg
+            release/*.zip
+            release/*.zip.blockmap
+            release/latest-mac.yml
+      - name: Remove the signing keychain
+        if: always()
+        shell: bash
+        run: '[ -z "${TLLM_KEYCHAIN:-}" ] || security delete-keychain "$TLLM_KEYCHAIN" || true'
+  # Notarizing in a job of its own (audit of 0.25.12, M8): a fresh runner that never ran package code, so nothing left
+  # running by the packaging step can read the notary key. No checkout, no npm: Apple's tools, and node for the feed.
+  notarize-mac:
+    needs: [plan, sign-mac]
+    if: needs.sign-mac.result == 'success'
+    environment: release
+    permissions:
+      contents: read
+    runs-on: macos-latest
+    timeout-minutes: 75
+    steps:
+      - name: The signed files, from the signing job
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2, pinned to a commit
+        with:
+          name: signed-macos
+          path: release
+      # Apple's own tools notarize each disk image (that covers the app inside it, x64 and arm64) and staple the
+      #    tickets; the notary key exists only in this step, in this job.
+      - name: Notarize and staple (Apple tools only)
+        shell: bash
+        env:
+          APPLE_API_KEY_B64: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: |
+          set -euo pipefail
+          for v in APPLE_API_KEY_B64 APPLE_API_KEY_ID APPLE_API_ISSUER; do [ -n "${!v}" ] || { echo "::error::secret for $v is missing"; exit 1; }; done
+          key="$RUNNER_TEMP/notary-key.p8"; trap 'rm -f "$key"' EXIT
+          ( umask 077; printf '%s' "$APPLE_API_KEY_B64" | base64 --decode > "$key" )
+          for dmg in release/*.dmg; do
+            xcrun notarytool submit "$dmg" --key "$key" --key-id "$APPLE_API_KEY_ID" --issuer "$APPLE_API_ISSUER" --wait --timeout 60m | tee "$RUNNER_TEMP/notary.log"
+            grep -q "status: Accepted" "$RUNNER_TEMP/notary.log" || { echo "::error::notarization of $dmg was not accepted"; exit 1; }
+            xcrun stapler staple "$dmg"
+          done
+      # Stapling changed the disk images: their size and SHA-512 in latest-mac.yml are updated to match (the zips,
+      #    which the in-app updater installs, are unchanged). The attest job checks every feed against its files.
+      - name: Feed hashes for the stapled disk images
+        shell: bash
+        run: |
+          set -euo pipefail
+          node - <<'JS'
+          const fs = require("fs"), crypto = require("crypto");
+          const f = "release/latest-mac.yml", lines = fs.readFileSync(f, "utf8").split("\n");
+          let cur = null, n = 0;
+          for (let i = 0; i < lines.length; i++) {
+            const m = /^ {2}- url: (\S+)$/.exec(lines[i]); if (m) { cur = m[1]; continue; }
+            if (cur && cur.endsWith(".dmg")) {
+              const b = fs.readFileSync(`release/${cur}`);
+              if (/^ {4}sha512: /.test(lines[i])) { lines[i] = `    sha512: ${crypto.createHash("sha512").update(b).digest("base64")}`; n++; }
+              else if (/^ {4}size: /.test(lines[i])) lines[i] = `    size: ${b.length}`;
+            }
+            if (/^\S/.test(lines[i])) cur = null;
+          }
+          if (!n) { console.log("::error::no disk image in latest-mac.yml"); process.exit(1); }
+          fs.writeFileSync(f, lines.join("\n"));
+          console.log(`latest-mac.yml: ${n} disk images updated`);
+          JS
+      # Gatekeeper accepts each app inside each stapled disk image, and each zip (what the in-app updater installs)
+      # holds one of those same notarized apps, by code directory hash (re-audit of 0.25.13).
+      - name: Check the notarization (macOS)
+        shell: bash
+        run: |
+          set -euo pipefail
+          cdhash() { codesign -dvvv "$1" 2>&1 | sed -n 's/^CDHash=//p' | head -1; }
+          # Exactly one app, TerminallyLLM.app, in each; each zip paired with its own disk image by name
+          # (TerminallyLLM-<v>[-arm64]-mac.zip ↔ TerminallyLLM-<v>[-arm64].dmg), same code directory hash and architecture.
+          one_app() { n=$(ls -d "$1"/*.app 2>/dev/null | wc -l | tr -d ' '); [ "$n" = 1 ] && [ -d "$1/TerminallyLLM.app" ] || { echo "::error::$2 doesn't hold exactly one TerminallyLLM.app"; exit 1; }; }
+          for dmg in release/*.dmg; do
+            xcrun stapler validate "$dmg"
+            mnt=$(mktemp -d); hdiutil attach -nobrowse -readonly -mountpoint "$mnt" "$dmg" >/dev/null
+            one_app "$mnt" "$dmg"; app="$mnt/TerminallyLLM.app"
+            codesign --verify --deep --strict "$app"; spctl -a -vv -t exec "$app"
+            cdhash "$app" > "$RUNNER_TEMP/$(basename "$dmg" .dmg).cdhash"; lipo -archs "$app/Contents/MacOS/TerminallyLLM" > "$RUNNER_TEMP/$(basename "$dmg" .dmg).arch"
+            hdiutil detach "$mnt" >/dev/null
+          done
+          for zip in release/*.zip; do
+            pair=$(basename "$zip" -mac.zip)
+            [ -s "$RUNNER_TEMP/$pair.cdhash" ] || { echo "::error::$zip has no disk image of its own ($pair.dmg)"; exit 1; }
+            tops=$(zipinfo -1 "$zip" | cut -d/ -f1 | sort -u)
+            [ "$tops" = "TerminallyLLM.app" ] || { echo "::error::$zip holds more than TerminallyLLM.app"; exit 1; }
+            d=$(mktemp -d); ditto -x -k "$zip" "$d"; one_app "$d" "$zip"; app="$d/TerminallyLLM.app"
+            [ "$(cdhash "$app")" = "$(cat "$RUNNER_TEMP/$pair.cdhash")" ] || { echo "::error::$zip doesn't hold $pair.dmg's notarized app"; exit 1; }
+            [ "$(lipo -archs "$app/Contents/MacOS/TerminallyLLM")" = "$(cat "$RUNNER_TEMP/$pair.arch")" ] || { echo "::error::$zip: another architecture than $pair.dmg"; exit 1; }
+            codesign --verify --deep --strict "$app"
+          done
+          ls release/*.dmg release/*.zip release/latest-mac.yml
+      - name: Check the release files (macOS)
+        if: needs.plan.outputs.publish == 'true'
+        shell: bash
+        run: |
+          set -uo pipefail
+          for f in release/*.dmg release/*.zip release/*.zip.blockmap release/latest-mac.yml; do [ -f "$f" ] || { echo "::error::missing $f"; exit 1; }; done
       - name: Hand the files on
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2, pinned to a commit
         with:
@@ -417,20 +519,16 @@ jobs:
             release/*.zip
             release/*.zip.blockmap
             release/latest-mac.yml
-      - name: Remove the signing keychain
-        if: always()
-        shell: bash
-        run: '[ -z "${TLLM_KEYCHAIN:-}" ] || security delete-keychain "$TLLM_KEYCHAIN" || true'
   # Build provenance in a job of its own (review #2 M8): it holds the only token that can mint attestations, and
   # runs no package code at all (no checkout, no npm). Before attesting, it checks what the builds handed over: the
   # exact set of release files, each update feed in the strict shape the app accepts, and every installer a feed
   # lists present with that feed's size and SHA-512. Then it signs provenance for every file (SLSA, Sigstore):
   # `gh attestation verify <file> -R JeremiePineau/terminallyllm-releases` (VERIFY.md).
   attest:
-    needs: [plan, build, sign-mac]
+    needs: [plan, build, verify-mac, sign-mac, notarize-mac]
     # Its checks run on every all-platform build, dry runs included (so a dry run proves them); attesting and handing
     # on happen only when publishing.
-    if: needs.build.result == 'success' && needs.sign-mac.result == 'success' && (needs.plan.outputs.publish == 'true' || needs.plan.outputs.all == 'true')
+    if: needs.build.result == 'success' && needs.notarize-mac.result == 'success' && (needs.plan.outputs.publish == 'true' || needs.plan.outputs.all == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -503,7 +601,7 @@ jobs:
           if-no-files-found: error
           path: out/
   publish:
-    needs: [plan, build, sign-mac, attest]
+    needs: [plan, build, sign-mac, notarize-mac, attest]
     # Every platform built and passed (the Mac one in its signing job), was checked and attested, and this is a
     # publishing run.
     if: needs.plan.outputs.publish == 'true' && needs.attest.result == 'success'
