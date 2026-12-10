@@ -2,7 +2,8 @@
 
 Every TerminallyLLM release, newest first. Only the newest installers are kept on the [Releases](../../releases/latest) page; these notes stay.
 
-## 0.26.0 — 2026-12-10
+## 0.26.1 — 2026-12-10
+(0.26.0 was tagged but never published: a test raced on the macOS build, fixed here.)
 **Tasks replace the project managers.** One board for everything you're working on, where each task gets a terminal or a team.
 - **The Tasks board** (Tasks, at the top of the sidebar tools): columns by status (To do, Needs you, In progress, Your review…), a project filter, drag to reorder. A task's status follows its terminal or team: a permission prompt or an approval card makes it Needs you. Each task has a next step, a blocker and a history.
 - **A terminal on a task:** Start a terminal opens a Claude session in a fresh worktree of the task's repo, briefed with the task. You can also attach a session that's already running, or make any session a task from its menu. Sessions read and update their task with `tllm-task`.
