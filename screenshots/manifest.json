@@ -1,11 +1,12 @@
 {
-  "taken": "2026-12-03T15:08:49.703Z",
-  "appVersion": "0.24.13",
-  "commit": "c5259cf",
+  "taken": "2026-12-10T11:17:01.201Z",
+  "appVersion": "0.25.15",
+  "commit": "5de8e18",
   "shots": [
     "hero",
     "tabs",
     "squad",
+    "board",
     "today",
     "approval",
     "changes",

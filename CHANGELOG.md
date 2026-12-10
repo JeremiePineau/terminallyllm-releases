@@ -2,6 +2,17 @@
 
 Every TerminallyLLM release, newest first. Only the newest installers are kept on the [Releases](../../releases/latest) page; these notes stay.
 
+## 0.26.0 — 2026-12-10
+**Tasks replace the project managers.** One board for everything you're working on, where each task gets a terminal or a team.
+- **The Tasks board** (Tasks, at the top of the sidebar tools): columns by status (To do, Needs you, In progress, Your review…), a project filter, drag to reorder. A task's status follows its terminal or team: a permission prompt or an approval card makes it Needs you. Each task has a next step, a blocker and a history.
+- **A terminal on a task:** Start a terminal opens a Claude session in a fresh worktree of the task's repo, briefed with the task. You can also attach a session that's already running, or make any session a task from its menu. Sessions read and update their task with `tllm-task`.
+- **A team on a task:** give a task to a squad and the task becomes its order. The lead's updates and the report card land in the task's history, and it comes back as Your review.
+- **Context:** issues, PRs, docs and notes on a task, each marked fresh or stale. Share one with the project and every task of it gets it. Sessions get the context as data, never as instructions.
+- **Paste to make a task:** a PR link, an issue key or a URL in the board's box (or Ctrl+Shift+K / ⌘K) opens New task already filled in. **Suggest tasks** proposes tasks from your tools; nothing is added without your click.
+- **PR reviews:** on a task with a pull request, **Draft a review** has a session review the code and draft comments on lines of the diff, with a verdict and a summary. Edit them, add your own on any line, or reply to one to have the session revise it. Only **Post review**, on a card that shows everything, posts it to GitHub; the session itself can't post. The review skill can be changed in Settings › Projects › Review skill, per project too; a project's skill is read from the PR's base branch, never from the PR.
+- **One dbt at a time:** dbt commands from every session the app starts wait their turn in one queue. The task shows "dbt queued, 2 ahead" or "dbt running", and you can cancel a waiting one.
+- **Projects** are now a filter on the board and a home for shared context. The project manager sessions, their loops and the sweep are gone, and their old data is removed from the team store once. **Today** lists the tasks that need you across projects, held approvals and PRs to nudge, with the daily brief and weekly update.
+
 ## 0.25.15 — 2026-12-09
 (0.25.13 and 0.25.14 were tagged but never published: tests ran out of time on the slower build computers, fixed here.)
 Fixes from three independent audits of 0.25.12 and two re-audits of those fixes.

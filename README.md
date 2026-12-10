@@ -10,7 +10,7 @@ waiting for you, which skills each prompt triggered, and the pages it publishes,
 browser. It runs the real `claude` CLI: your login, plugins and skills work as they do in any terminal.
 
 <!-- release-status -->
-> **Status:** v0.25.15, released 2026-12-09. Built and tested on Windows, Linux and macOS.
+> **Status:** v0.26.0, released 2026-12-10. Built and tested on Windows, Linux and macOS.
 
 ![TerminallyLLM: three Claude sessions working side by side in one tab](screenshots/hero.png)
 
@@ -31,10 +31,14 @@ A team of Claude sessions with a lead: you give the lead an order, it plans the 
 
 ![A squad: the lead plans three tasks from an order and the builder works through them](screenshots/squad.png)
 
-### Projects and Today
-A project manager per project, a Claude session that keeps the project's memory in files. Open loops show who has the ball (you, someone else, a squad), and **Today** collects what needs you across projects: follow-ups due, people to nudge, work ready to start.
+### Tasks
+A board of everything you're working on, in columns by status. Give a task a terminal of its own (a Claude session in a fresh worktree) or hand it to a squad, and its status follows what they do: a permission prompt or an approval card moves it to Needs you. Each task carries its context (issues, PRs, docs, notes, marked fresh or stale), and a project shares context with all its tasks. Paste a PR link or an issue key to make a task.
 
-![Today: what's on you and what's waiting on others, across projects](screenshots/today.png)
+![The Tasks board: tasks in columns by status, one needing you, one in your review](screenshots/board.png)
+
+**PR reviews:** on a task with a pull request, a session drafts review comments on lines of the diff. You edit them, or reply to have it revise one, and nothing is posted until you click **Post review** on a card that shows all of it. **Today** lists what needs you across projects, with a daily brief.
+
+![Today: tasks that need you or wait on your review, across projects](screenshots/today.png)
 
 ### Outward actions wait for your OK
 A push, a post or a network call that writes from a session the app started is held on a card until you allow it, deny it with a reason Claude sees, or let Claude's own prompt decide. Every tool goes through this check. A command it can't read exactly waits for you too. If the check itself can't run, the call is refused, never let through. If you want more, those sessions can also run in Claude Code's sandbox (Settings › Projects, off by default): they write only to their project, reach only the package registries and hosts you allowed, and can't read your credentials.
