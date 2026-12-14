@@ -2,6 +2,24 @@
 
 Every TerminallyLLM release, newest first. Only the newest installers are kept on the [Releases](../../releases/latest) page; these notes stay.
 
+## 0.27.0 — 2026-12-14
+**Projects hold your work.** Every task, terminal, squad and pull request now belongs to one project, and the side menu, a ledger and a new PR viewer are built around it.
+- **Projects as containers:** each session, task, squad and one-shot is filed in exactly one project, by its folder or where you put it. **Inbox** is a built-in project that catches whatever no other project takes; it can't be archived or given repos. "No project" is gone. Re-file a task or a session from the task page or the pane menu.
+- **The project switcher** at the top of the side menu (and on the board) scopes the board, Today, Reviews, the sessions and squads lists, the Ledger, Needs you and Spend. Needs you says how many items wait in other projects, and the next-session shortcut (Ctrl+Shift+J) stays in the project you're looking at. **+ New project** opens its empty board. A project can tint its terminals' background.
+- **A new side menu** in three bands: the tools row, the switcher and Needs you on top; Today, Board, Reviews, Terminals, Squads and Ledger, then your sessions under their project and the dbt queue in the middle; **+ Claude · + Squad · + Shell** at the bottom, created in the project the switcher shows. A session's state is on its dot (working, waiting, needs you, idle, asleep). Sections fold, tiles that don't fit move into the Tools menu, and the menu resizes. "Open in tab" lays out a project's sessions in the current tab.
+- **Groups are removed.** Projects take over their jobs (the terminal tint replaces a group's colours). Saved groups are dropped when you upgrade; their sessions are filed in projects.
+- **The Tasks tile is gone from the tools row:** Board, in the side menu, opens the board.
+- **The Native theme:** a new built-in theme and terminal colour scheme.
+- **The ledger:** every task's history is one list, with what happened (events), notes and decisions, and who wrote each line (the app, a session, you). The **Ledger** view filters it by project, kind and source, and builds your standup and a project's weekly update from it without a Claude session; each has Copy. Add a note or a decision from a task's page; a session adds its own with `tllm-task log`. Session lines are limited per task (30 an hour); extra ones are dropped and the ledger says how many.
+- **The PR viewer:** a task's page has a PR tab with the PR rebuilt in the app: an overview with the description, reviews and comments; a file tree grouped by folders, with "Only files with comments"; reviewers' threads under their lines, with the unresolved count and n / p to move between them; and Whole file. On any line, **Ask session** asks the review session a question (the answer stays in the app; it can become a comment) and **Comment** drafts your own. Quick notes ("Make it shorter") queue up for **Send to session**. It works on any PR in the project, yours included, and a task can hold several PRs.
+- **Batched reviews:** Submit review lists every comment marked ready, each with a checkbox. Only the checked ones post, as one GitHub review with your verdict; the rest stay for the next batch. Posted comments stay marked posted after a restart.
+- **Reply cards:** on a reviewer's thread, draft a reply yourself or ask the session to draft one, then post it from its own card, which shows the thread and your text, with an optional Resolve. Your unposted replies and questions stay yours after a restart.
+- The weekly update and standup sessions get the facts they're written from marked as data, so a line a session wrote in a task's history can't steer them.
+- Fix: two dbt commands started at nearly the same moment could take each other's place in the queue.
+- **Remove a task's worktree** from its page (Remove worktree, once its terminal is closed). It asks first and says how many uncommitted changes would be lost; the worktree's branch and commits stay.
+- **Fix: a task's terminal now asks before pushes and posts when approvals are off.** It started with the plain settings, so in auto mode a `git push` from a task ran without a question. It now gets the same ask rules as a squad seat.
+- **Pick the review skill for one review:** the Review panel's "Review with" list, before you start it. Settings › Projects › Review skill still sets the usual one.
+
 ## 0.26.1 — 2026-12-10
 (0.26.0 was tagged but never published: a test raced on the macOS build, fixed here.)
 **Tasks replace the project managers.** One board for everything you're working on, where each task gets a terminal or a team.

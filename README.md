@@ -10,7 +10,7 @@ waiting for you, which skills each prompt triggered, and the pages it publishes,
 browser. It runs the real `claude` CLI: your login, plugins and skills work as they do in any terminal.
 
 <!-- release-status -->
-> **Status:** v0.26.1, released 2026-12-10. Built and tested on Windows, Linux and macOS.
+> **Status:** v0.27.0, released 2026-12-14. Built and tested on Windows, Linux and macOS.
 
 ![TerminallyLLM: three Claude sessions working side by side in one tab](screenshots/hero.png)
 
@@ -21,10 +21,13 @@ browser. It runs the real `claude` CLI: your login, plugins and skills work as t
 ### Sessions side by side
 Split panes in any direction and resize them. Each session shows its context gauge, what it's doing right now, and a mark when it needs you, even in the background. Sessions come back after a restart, Claude conversations included.
 
-### Tabs and groups
-Keep each piece of work on its own screen. **Tabs** (F1–F8, ⌘1–⌘8 on a Mac) hold a layout of sessions each; drag a session onto a tab to move it, minimise a tab to put its sessions to sleep, or move a tab to a window of its own on a second monitor. **Groups** sort sessions in the sidebar, each with its own colour and, if you like, its own terminal colours, so a production group can look unmistakably red. One click opens a whole group in a tab, laid out evenly.
+### Projects hold your work
+Every session, task, squad and pull request belongs to one project, filed by its folder or where you put it; **Inbox** catches the rest. The project switcher at the top of the side menu scopes everything you see, from the board to Needs you, and says what waits in other projects. A project can tint its terminals, so production looks unmistakably red. **Tabs** (F1–F8, ⌘1–⌘8 on a Mac) still hold a layout of sessions each: drag a session onto a tab to move it, open a project's sessions in a tab with one click, or move a tab to a window of its own on a second monitor.
 
-![Two tabs, Shop and Prod; the Prod group's sessions in red-tinted terminals](screenshots/tabs.png)
+![Two tabs, Shop and Prod; the Prod sessions in red-tinted terminals](screenshots/tabs.png)
+
+### The side menu
+Three bands: your tools, the project switcher and what needs you on top; Today, Board, Reviews, Terminals, Squads and Ledger, then your sessions under their project and the dbt queue in the middle; new Claude sessions, squads and shells at the bottom, created in the project you're looking at. Each session's state is on its dot: working, waiting, needs you, idle or asleep. Sections fold, and the menu fits any width.
 
 ### Squads
 A team of Claude sessions with a lead: you give the lead an order, it plans the tasks and hands them to the seats (a builder in its own git worktree, a reviewer…). The roster shows what each one is doing; the plan, feed and outputs show the work.
@@ -36,9 +39,12 @@ A board of everything you're working on, in columns by status. Give a task a ter
 
 ![The Tasks board: tasks in columns by status, one needing you, one in your review](screenshots/board.png)
 
-**PR reviews:** on a task with a pull request, a session drafts review comments on lines of the diff. You edit them, or reply to have it revise one, and nothing is posted until you click **Post review** on a card that shows all of it. **Today** lists what needs you across projects, with a daily brief.
+**The ledger:** every task's history in one list: what happened, notes and decisions, and who wrote each line (the app, a session or you). Filter it by project, kind and source; your standup and a project's weekly update are built from it, ready to copy. **Today** lists what needs you, with a daily brief.
 
 ![Today: tasks that need you or wait on your review, across projects](screenshots/today.png)
+
+### PR reviews you can talk to
+A task's PR tab rebuilds the pull request: its description and reviews, a file tree, reviewers' threads under their lines (jump between the open ones with n and p), and any file whole. On any line, **Ask session** puts a question to the review session (the answer stays in the app, and can become a comment), or **Comment** drafts your own. A session drafts comments too. When you're ready, **Submit review** lists every comment marked ready with a checkbox, and only the ones you check are posted, as one review; the rest wait for the next batch. A reply to a reviewer's thread posts from its own card, with an optional Resolve. It works on any PR in the project, yours included, and nothing reaches GitHub without your click on a card that shows all of it.
 
 ### Outward actions wait for your OK
 A push, a post or a network call that writes from a session the app started is held on a card until you allow it, deny it with a reason Claude sees, or let Claude's own prompt decide. Every tool goes through this check. A command it can't read exactly waits for you too. If the check itself can't run, the call is refused, never let through. If you want more, those sessions can also run in Claude Code's sandbox (Settings › Projects, off by default): they write only to their project, reach only the package registries and hosts you allowed, and can't read your credentials.

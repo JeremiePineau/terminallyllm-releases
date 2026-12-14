@@ -117,7 +117,7 @@ jobs:
           echo "$REF = $SHA, on main"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0, pinned to a commit
         with:
-          node-version: 22
+          node-version: 24
       # npm ci installs the node-pty prebuild for THIS runner's OS (@lydell/node-pty-<os>-<arch>).
       - run: npm ci
       - name: Unit tests
@@ -241,7 +241,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0, pinned to a commit
         with:
-          node-version: 22
+          node-version: 24
       - name: Install without install scripts
         shell: bash
         run: npm ci --ignore-scripts
@@ -286,7 +286,7 @@ jobs:
           echo "$(git rev-parse --short HEAD) is on main"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0, pinned to a commit
         with:
-          node-version: 22
+          node-version: 24
       - name: Install without install scripts
         shell: bash
         run: |

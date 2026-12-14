@@ -1,7 +1,7 @@
 {
-  "taken": "2026-12-10T11:17:01.201Z",
-  "appVersion": "0.25.15",
-  "commit": "5de8e18",
+  "taken": "2026-12-14T16:59:11.198Z",
+  "appVersion": "0.26.1",
+  "commit": "a3910ec",
   "shots": [
     "hero",
     "tabs",
