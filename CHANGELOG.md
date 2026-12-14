@@ -2,7 +2,8 @@
 
 Every TerminallyLLM release, newest first. Only the newest installers are kept on the [Releases](../../releases/latest) page; these notes stay.
 
-## 0.27.0 — 2026-12-14
+## 0.27.1 — 2026-12-14
+(0.27.0 was tagged but never published: two tests failed on the Windows build because of line endings, fixed here.)
 **Projects hold your work.** Every task, terminal, squad and pull request now belongs to one project, and the side menu, a ledger and a new PR viewer are built around it.
 - **Projects as containers:** each session, task, squad and one-shot is filed in exactly one project, by its folder or where you put it. **Inbox** is a built-in project that catches whatever no other project takes; it can't be archived or given repos. "No project" is gone. Re-file a task or a session from the task page or the pane menu.
 - **The project switcher** at the top of the side menu (and on the board) scopes the board, Today, Reviews, the sessions and squads lists, the Ledger, Needs you and Spend. Needs you says how many items wait in other projects, and the next-session shortcut (Ctrl+Shift+J) stays in the project you're looking at. **+ New project** opens its empty board. A project can tint its terminals' background.
