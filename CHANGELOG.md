@@ -2,6 +2,17 @@
 
 Every TerminallyLLM release, newest first. Only the newest installers are kept on the [Releases](../../releases/latest) page; these notes stay.
 
+## 0.28.0 — 2026-12-16
+**One Tasks tab, five lanes.** Opening the board and your tasks no longer adds tabs, and the board says why each task is where it is.
+- **The Tasks tab** is always the first tab (F1, ⌘1). It shows the board, or one task's page in its place: ← and → go back and forward, and the task's name is a switcher to your other tasks. Opening ten tasks adds no tab. Its badge counts the tasks waiting on you.
+- **A task's terminal shows on its page** and has no tab of its own. Its row in the side menu opens its page. **Open in its own tab** gives it one, and the page still shows it. Hide panel folds the side of the page so the terminal gets the full width.
+- **Five lanes:** To do, Working, Blocked, Waiting on you, Done. Each card says why it is there ("Changes requested", "In review", "Blocked: …"). Idle tasks sit below busy ones in Working, with a sleeping dot. Your review becomes Waiting on you, Team review becomes Blocked, and Verifying is gone. Drag a card to Blocked and the app asks what blocks it.
+- **Pull requests tasks hold are followed whoever wrote them:** a PR you review for someone else now moves its task, and the most pressing PR decides. **A task closes itself when its PR merges** (a ledger line, and a toast with Reopen); a PR closed without merging moves it to Waiting on you.
+- **Attach a running session to a task** from the task page, New task (Work in), the session's ⋯ menu or ▦ on its row in the side menu. A session on another task moves in one step, so one session can take tasks one after another with /clear. The app types nothing into it unless you click Send the brief. Detached, a session gets a tab.
+- **Delete tasks** from a card's ⋯, the task page or Clear done on the Done lane. The dialog lists what goes and asks whether to close the terminals and remove the worktrees (only clean ones; branches stay). The store keeps deleted tasks in its history.
+- **Every session shows in the side menu.** Settings › Appearance › Shorten session lists brings back 5 per project.
+- New keys (Settings › Keyboard, group Tasks): back and forward, previous and next task, hide the panel. Esc on a task page goes back when the terminal doesn't have the focus.
+
 ## 0.27.1 — 2026-12-14
 (0.27.0 was tagged but never published: two tests failed on the Windows build because of line endings, fixed here.)
 **Projects hold your work.** Every task, terminal, squad and pull request now belongs to one project, and the side menu, a ledger and a new PR viewer are built around it.

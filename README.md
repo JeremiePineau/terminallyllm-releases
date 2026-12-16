@@ -10,7 +10,7 @@ waiting for you, which skills each prompt triggered, and the pages it publishes,
 browser. It runs the real `claude` CLI: your login, plugins and skills work as they do in any terminal.
 
 <!-- release-status -->
-> **Status:** v0.27.1, released 2026-12-14. Built and tested on Windows, Linux and macOS.
+> **Status:** v0.28.0, released 2026-12-16. Built and tested on Windows, Linux and macOS.
 
 ![TerminallyLLM: three Claude sessions working side by side in one tab](screenshots/hero.png)
 
@@ -22,7 +22,7 @@ browser. It runs the real `claude` CLI: your login, plugins and skills work as t
 Split panes in any direction and resize them. Each session shows its context gauge, what it's doing right now, and a mark when it needs you, even in the background. Sessions come back after a restart, Claude conversations included.
 
 ### Projects hold your work
-Every session, task, squad and pull request belongs to one project, filed by its folder or where you put it; **Inbox** catches the rest. The project switcher at the top of the side menu scopes everything you see, from the board to Needs you, and says what waits in other projects. A project can tint its terminals, so production looks unmistakably red. **Tabs** (F1–F8, ⌘1–⌘8 on a Mac) still hold a layout of sessions each: drag a session onto a tab to move it, open a project's sessions in a tab with one click, or move a tab to a window of its own on a second monitor.
+Every session, task, squad and pull request belongs to one project, filed by its folder or where you put it; **Inbox** catches the rest. The project switcher at the top of the side menu scopes everything you see, from the board to Needs you, and says what waits in other projects. A project can tint its terminals, so production looks unmistakably red. **Tabs** (F1–F8, ⌘1–⌘8 on a Mac) still hold a layout of sessions each, after the Tasks tab, which is always first: drag a session onto a tab to move it, open a project's sessions in a tab with one click, or move a tab to a window of its own on a second monitor.
 
 ![Two tabs, Shop and Prod; the Prod sessions in red-tinted terminals](screenshots/tabs.png)
 
@@ -35,9 +35,9 @@ A team of Claude sessions with a lead: you give the lead an order, it plans the 
 ![A squad: the lead plans three tasks from an order and the builder works through them](screenshots/squad.png)
 
 ### Tasks
-A board of everything you're working on, in columns by status. Give a task a terminal of its own (a Claude session in a fresh worktree) or hand it to a squad, and its status follows what they do: a permission prompt or an approval card moves it to Needs you. Each task carries its context (issues, PRs, docs, notes, marked fresh or stale), and a project shares context with all its tasks. Paste a PR link or an issue key to make a task.
+The first tab is always Tasks: a board of everything you're working on, in five lanes (To do, Working, Blocked, Waiting on you, Done), and each task's page opens in its place, so tasks never pile up as tabs. Give a task a terminal of its own (a Claude session in a fresh worktree, shown on its page), attach a session that's already running, or hand it to a squad, and its lane follows what they do; the card says why. A permission prompt moves it to Waiting on you, a PR waiting on reviewers to Blocked, and a merged PR closes it. Each task carries its context (issues, PRs, docs, notes, marked fresh or stale), and a project shares context with all its tasks. Paste a PR link or an issue key to make a task.
 
-![The Tasks board: tasks in columns by status, one needing you, one in your review](screenshots/board.png)
+![The Tasks board: tasks in five lanes, each card saying why it is there](screenshots/board.png)
 
 **The ledger:** every task's history in one list: what happened, notes and decisions, and who wrote each line (the app, a session or you). Filter it by project, kind and source; your standup and a project's weekly update are built from it, ready to copy. **Today** lists what needs you, with a daily brief.
 
