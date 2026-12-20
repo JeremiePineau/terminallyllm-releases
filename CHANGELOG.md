@@ -2,6 +2,11 @@
 
 Every TerminallyLLM release, newest first. Only the newest installers are kept on the [Releases](../../releases/latest) page; these notes stay.
 
+## 0.28.1 — 2026-12-20
+**Squads keep to their own terminals.**
+- A squad could take over one of your regular sessions after a restart, treating it as its lead or QA: moving it into the squad's tab, typing the squad's orders into it, and closing it when the squad ended. A squad now only uses terminals it started for its own seats, and never another squad's.
+- Security: a dependency the app ships for updates (semver) moved to a fixed version.
+
 ## 0.28.0 — 2026-12-16
 **One Tasks tab, five lanes.** Opening the board and your tasks no longer adds tabs, and the board says why each task is where it is.
 - **The Tasks tab** is always the first tab (F1, ⌘1). It shows the board, or one task's page in its place: ← and → go back and forward, and the task's name is a switcher to your other tasks. Opening ten tasks adds no tab. Its badge counts the tasks waiting on you.
